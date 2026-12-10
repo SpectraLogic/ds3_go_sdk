@@ -24,6 +24,7 @@ type CompleteBlobRequest struct {
 	Blob       string
 	Checksum   Checksum
 	Job        string
+	LeasedPath *string
 	Metadata   map[string]string
 	Size       *int64
 }
@@ -37,6 +38,11 @@ func NewCompleteBlobRequest(bucketName string, objectName string, blob string, j
 		Checksum:   NewNoneChecksum(),
 		Metadata:   make(map[string]string),
 	}
+}
+
+func (completeBlobRequest *CompleteBlobRequest) WithLeasedPath(leasedPath string) *CompleteBlobRequest {
+	completeBlobRequest.LeasedPath = &leasedPath
+	return completeBlobRequest
 }
 
 func (completeBlobRequest *CompleteBlobRequest) WithSize(size int64) *CompleteBlobRequest {
@@ -529,6 +535,79 @@ func (getDataPolicyAclsSpectraS3Request *GetDataPolicyAclsSpectraS3Request) With
 	return getDataPolicyAclsSpectraS3Request
 }
 
+type GetBlobStatsSpectraS3Request struct {
+	ObjectName    *string
+	AzureTargetId *string
+	BucketId      *string
+	DataPolicyId  *string
+	Ds3TargetId   *string
+	EndDate       *int64
+	JobId         *string
+	PoolId        *string
+	S3TargetId    *string
+	StartDate     *int64
+	TapeId        *string
+}
+
+func NewGetBlobStatsSpectraS3Request() *GetBlobStatsSpectraS3Request {
+	return &GetBlobStatsSpectraS3Request{}
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithAzureTargetId(azureTargetId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.AzureTargetId = &azureTargetId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithBucketId(bucketId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.BucketId = &bucketId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithDataPolicyId(dataPolicyId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.DataPolicyId = &dataPolicyId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithDs3TargetId(ds3TargetId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.Ds3TargetId = &ds3TargetId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithEndDate(endDate int64) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.EndDate = &endDate
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithJobId(jobId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.JobId = &jobId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithObjectName(objectName string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.ObjectName = &objectName
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithPoolId(poolId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.PoolId = &poolId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithS3TargetId(s3TargetId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.S3TargetId = &s3TargetId
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithStartDate(startDate int64) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.StartDate = &startDate
+	return getBlobStatsSpectraS3Request
+}
+
+func (getBlobStatsSpectraS3Request *GetBlobStatsSpectraS3Request) WithTapeId(tapeId string) *GetBlobStatsSpectraS3Request {
+	getBlobStatsSpectraS3Request.TapeId = &tapeId
+	return getBlobStatsSpectraS3Request
+}
+
 type PutBucketSpectraS3Request struct {
 	DataPolicyId *string
 	Id           *string
@@ -848,6 +927,7 @@ type ModifyCacheFilesystemSpectraS3Request struct {
 	BurstThreshold                *float64
 	CacheFilesystem               string
 	CacheSafetyEnabled            *bool
+	LeasedCapacityInBytes         *int64
 	MaxCapacityInBytes            *int64
 	NeedsReconcile                *bool
 }
@@ -878,6 +958,11 @@ func (modifyCacheFilesystemSpectraS3Request *ModifyCacheFilesystemSpectraS3Reque
 	return modifyCacheFilesystemSpectraS3Request
 }
 
+func (modifyCacheFilesystemSpectraS3Request *ModifyCacheFilesystemSpectraS3Request) WithLeasedCapacityInBytes(leasedCapacityInBytes int64) *ModifyCacheFilesystemSpectraS3Request {
+	modifyCacheFilesystemSpectraS3Request.LeasedCapacityInBytes = &leasedCapacityInBytes
+	return modifyCacheFilesystemSpectraS3Request
+}
+
 func (modifyCacheFilesystemSpectraS3Request *ModifyCacheFilesystemSpectraS3Request) WithMaxCapacityInBytes(maxCapacityInBytes int64) *ModifyCacheFilesystemSpectraS3Request {
 	modifyCacheFilesystemSpectraS3Request.MaxCapacityInBytes = &maxCapacityInBytes
 	return modifyCacheFilesystemSpectraS3Request
@@ -886,6 +971,18 @@ func (modifyCacheFilesystemSpectraS3Request *ModifyCacheFilesystemSpectraS3Reque
 func (modifyCacheFilesystemSpectraS3Request *ModifyCacheFilesystemSpectraS3Request) WithNeedsReconcile(needsReconcile bool) *ModifyCacheFilesystemSpectraS3Request {
 	modifyCacheFilesystemSpectraS3Request.NeedsReconcile = &needsReconcile
 	return modifyCacheFilesystemSpectraS3Request
+}
+
+type ModifyCacheLeaseSpectraS3Request struct {
+	CacheFilesystem string
+	Size            int64
+}
+
+func NewModifyCacheLeaseSpectraS3Request(cacheFilesystem string, size int64) *ModifyCacheLeaseSpectraS3Request {
+	return &ModifyCacheLeaseSpectraS3Request{
+		CacheFilesystem: cacheFilesystem,
+		Size:            size,
+	}
 }
 
 type ModifyCacheThrottleRuleSpectraS3Request struct {
@@ -1079,6 +1176,7 @@ type ModifyDataPathBackendSpectraS3Request struct {
 	AlwaysRollback                            *bool
 	AutoActivateTimeoutInMins                 *int
 	AutoInspect                               AutoInspectMode
+	AutomaticTapeDecommissionEnabled          *bool
 	CacheAvailableRetryAfterInSeconds         *int
 	DefaultVerifyDataAfterImport              Priority
 	DefaultVerifyDataPriorToImport            *bool
@@ -1088,6 +1186,10 @@ type ModifyDataPathBackendSpectraS3Request struct {
 	MaxNumberOfConcurrentJobs                 *int
 	PartiallyVerifyLastPercentOfTapes         *int
 	PoolSafetyEnabled                         *bool
+	StopDriveIoWhenImpaired                   *bool
+	TapeDecommissionThreshold                 *int
+	TapeRetireEnabled                         *bool
+	TapeRetireThreshold                       *int
 	UnavailableMediaPolicy                    UnavailableMediaUsagePolicy
 	UnavailablePoolMaxJobRetryInMins          *int
 	UnavailableTapePartitionMaxJobRetryInMins *int
@@ -1120,6 +1222,11 @@ func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Reque
 
 func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithAutoInspect(autoInspect AutoInspectMode) *ModifyDataPathBackendSpectraS3Request {
 	modifyDataPathBackendSpectraS3Request.AutoInspect = autoInspect
+	return modifyDataPathBackendSpectraS3Request
+}
+
+func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithAutomaticTapeDecommissionEnabled(automaticTapeDecommissionEnabled bool) *ModifyDataPathBackendSpectraS3Request {
+	modifyDataPathBackendSpectraS3Request.AutomaticTapeDecommissionEnabled = &automaticTapeDecommissionEnabled
 	return modifyDataPathBackendSpectraS3Request
 }
 
@@ -1165,6 +1272,26 @@ func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Reque
 
 func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithPoolSafetyEnabled(poolSafetyEnabled bool) *ModifyDataPathBackendSpectraS3Request {
 	modifyDataPathBackendSpectraS3Request.PoolSafetyEnabled = &poolSafetyEnabled
+	return modifyDataPathBackendSpectraS3Request
+}
+
+func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithStopDriveIoWhenImpaired(stopDriveIoWhenImpaired bool) *ModifyDataPathBackendSpectraS3Request {
+	modifyDataPathBackendSpectraS3Request.StopDriveIoWhenImpaired = &stopDriveIoWhenImpaired
+	return modifyDataPathBackendSpectraS3Request
+}
+
+func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithTapeDecommissionThreshold(tapeDecommissionThreshold int) *ModifyDataPathBackendSpectraS3Request {
+	modifyDataPathBackendSpectraS3Request.TapeDecommissionThreshold = &tapeDecommissionThreshold
+	return modifyDataPathBackendSpectraS3Request
+}
+
+func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithTapeRetireEnabled(tapeRetireEnabled bool) *ModifyDataPathBackendSpectraS3Request {
+	modifyDataPathBackendSpectraS3Request.TapeRetireEnabled = &tapeRetireEnabled
+	return modifyDataPathBackendSpectraS3Request
+}
+
+func (modifyDataPathBackendSpectraS3Request *ModifyDataPathBackendSpectraS3Request) WithTapeRetireThreshold(tapeRetireThreshold int) *ModifyDataPathBackendSpectraS3Request {
+	modifyDataPathBackendSpectraS3Request.TapeRetireThreshold = &tapeRetireThreshold
 	return modifyDataPathBackendSpectraS3Request
 }
 
@@ -3168,6 +3295,8 @@ func (getBulkJobSpectraS3Request *GetBulkJobSpectraS3Request) WithProtected(prot
 
 type PutBulkJobSpectraS3Request struct {
 	BucketName                  string
+	AffinityKey                 *string
+	AffinityLevel               AffinityLevel
 	Aggregating                 *bool
 	DeadJobCleanupAllowed       *bool
 	Force                       bool
@@ -3188,6 +3317,16 @@ func NewPutBulkJobSpectraS3Request(bucketName string, objects []Ds3PutObject) *P
 		BucketName: bucketName,
 		Objects:    objects,
 	}
+}
+
+func (putBulkJobSpectraS3Request *PutBulkJobSpectraS3Request) WithAffinityKey(affinityKey string) *PutBulkJobSpectraS3Request {
+	putBulkJobSpectraS3Request.AffinityKey = &affinityKey
+	return putBulkJobSpectraS3Request
+}
+
+func (putBulkJobSpectraS3Request *PutBulkJobSpectraS3Request) WithAffinityLevel(affinityLevel AffinityLevel) *PutBulkJobSpectraS3Request {
+	putBulkJobSpectraS3Request.AffinityLevel = affinityLevel
+	return putBulkJobSpectraS3Request
 }
 
 func (putBulkJobSpectraS3Request *PutBulkJobSpectraS3Request) WithAggregating(aggregating bool) *PutBulkJobSpectraS3Request {
@@ -3307,6 +3446,16 @@ func NewGetActiveJobSpectraS3Request(activeJobId string) *GetActiveJobSpectraS3R
 	}
 }
 
+type GetActiveJobWithFullDetailsSpectraS3Request struct {
+	ActiveJobId string
+}
+
+func NewGetActiveJobWithFullDetailsSpectraS3Request(activeJobId string) *GetActiveJobWithFullDetailsSpectraS3Request {
+	return &GetActiveJobWithFullDetailsSpectraS3Request{
+		ActiveJobId: activeJobId,
+	}
+}
+
 type GetActiveJobsSpectraS3Request struct {
 	Aggregating                         *bool
 	BucketId                            *string
@@ -3390,6 +3539,91 @@ func (getActiveJobsSpectraS3Request *GetActiveJobsSpectraS3Request) WithTruncate
 func (getActiveJobsSpectraS3Request *GetActiveJobsSpectraS3Request) WithUserId(userId string) *GetActiveJobsSpectraS3Request {
 	getActiveJobsSpectraS3Request.UserId = &userId
 	return getActiveJobsSpectraS3Request
+}
+
+type GetActiveJobsWithFullDetailsSpectraS3Request struct {
+	Aggregating                         *bool
+	BucketId                            *string
+	ChunkClientProcessingOrderGuarantee JobChunkClientProcessingOrderGuarantee
+	LastPage                            bool
+	Name                                *string
+	PageLength                          *int
+	PageOffset                          *int
+	PageStartMarker                     *string
+	Priority                            Priority
+	Rechunked                           *string
+	RequestType                         JobRequestType
+	Truncated                           *bool
+	UserId                              *string
+}
+
+func NewGetActiveJobsWithFullDetailsSpectraS3Request() *GetActiveJobsWithFullDetailsSpectraS3Request {
+	return &GetActiveJobsWithFullDetailsSpectraS3Request{}
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithAggregating(aggregating bool) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.Aggregating = &aggregating
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithBucketId(bucketId string) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.BucketId = &bucketId
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithChunkClientProcessingOrderGuarantee(chunkClientProcessingOrderGuarantee JobChunkClientProcessingOrderGuarantee) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.ChunkClientProcessingOrderGuarantee = chunkClientProcessingOrderGuarantee
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithLastPage() *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.LastPage = true
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithName(name string) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.Name = &name
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithPageLength(pageLength int) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.PageLength = &pageLength
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithPageOffset(pageOffset int) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.PageOffset = &pageOffset
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithPageStartMarker(pageStartMarker string) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.PageStartMarker = &pageStartMarker
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithPriority(priority Priority) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.Priority = priority
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithRechunked(rechunked string) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.Rechunked = &rechunked
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithRequestType(requestType JobRequestType) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.RequestType = requestType
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithTruncated(truncated bool) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.Truncated = &truncated
+	return getActiveJobsWithFullDetailsSpectraS3Request
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Request *GetActiveJobsWithFullDetailsSpectraS3Request) WithUserId(userId string) *GetActiveJobsWithFullDetailsSpectraS3Request {
+	getActiveJobsWithFullDetailsSpectraS3Request.UserId = &userId
+	return getActiveJobsWithFullDetailsSpectraS3Request
 }
 
 type GetCanceledJobSpectraS3Request struct {
@@ -3945,6 +4179,163 @@ func NewVerifySafeToCreatePutJobSpectraS3Request(bucketName string) *VerifySafeT
 	return &VerifySafeToCreatePutJobSpectraS3Request{
 		BucketName: bucketName,
 	}
+}
+
+type PutLumosLibrarySpectraS3Request struct {
+	Domain                         string
+	EndpointUrl                    string
+	EnvironmentalProtectionEnabled *bool
+	LibraryId                      string
+	Password                       string
+	TrustedCaCertificate           *string
+	Username                       string
+}
+
+func NewPutLumosLibrarySpectraS3Request(domain string, endpointUrl string, libraryId string, password string, username string) *PutLumosLibrarySpectraS3Request {
+	return &PutLumosLibrarySpectraS3Request{
+		Domain:      domain,
+		EndpointUrl: endpointUrl,
+		LibraryId:   libraryId,
+		Password:    password,
+		Username:    username,
+	}
+}
+
+func (putLumosLibrarySpectraS3Request *PutLumosLibrarySpectraS3Request) WithEnvironmentalProtectionEnabled(environmentalProtectionEnabled bool) *PutLumosLibrarySpectraS3Request {
+	putLumosLibrarySpectraS3Request.EnvironmentalProtectionEnabled = &environmentalProtectionEnabled
+	return putLumosLibrarySpectraS3Request
+}
+
+func (putLumosLibrarySpectraS3Request *PutLumosLibrarySpectraS3Request) WithTrustedCaCertificate(trustedCaCertificate string) *PutLumosLibrarySpectraS3Request {
+	putLumosLibrarySpectraS3Request.TrustedCaCertificate = &trustedCaCertificate
+	return putLumosLibrarySpectraS3Request
+}
+
+type DeleteLumosLibrarySpectraS3Request struct {
+	LumosLibrary string
+}
+
+func NewDeleteLumosLibrarySpectraS3Request(lumosLibrary string) *DeleteLumosLibrarySpectraS3Request {
+	return &DeleteLumosLibrarySpectraS3Request{
+		LumosLibrary: lumosLibrary,
+	}
+}
+
+type GetLumosLibrariesSpectraS3Request struct {
+	Domain          *string
+	EndpointUrl     *string
+	LastPage        bool
+	LibraryId       *string
+	PageLength      *int
+	PageOffset      *int
+	PageStartMarker *string
+	Username        *string
+}
+
+func NewGetLumosLibrariesSpectraS3Request() *GetLumosLibrariesSpectraS3Request {
+	return &GetLumosLibrariesSpectraS3Request{}
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithDomain(domain string) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.Domain = &domain
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithEndpointUrl(endpointUrl string) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.EndpointUrl = &endpointUrl
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithLastPage() *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.LastPage = true
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithLibraryId(libraryId string) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.LibraryId = &libraryId
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithPageLength(pageLength int) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.PageLength = &pageLength
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithPageOffset(pageOffset int) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.PageOffset = &pageOffset
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithPageStartMarker(pageStartMarker string) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.PageStartMarker = &pageStartMarker
+	return getLumosLibrariesSpectraS3Request
+}
+
+func (getLumosLibrariesSpectraS3Request *GetLumosLibrariesSpectraS3Request) WithUsername(username string) *GetLumosLibrariesSpectraS3Request {
+	getLumosLibrariesSpectraS3Request.Username = &username
+	return getLumosLibrariesSpectraS3Request
+}
+
+type GetLumosLibrarySpectraS3Request struct {
+	LumosLibrary string
+}
+
+func NewGetLumosLibrarySpectraS3Request(lumosLibrary string) *GetLumosLibrarySpectraS3Request {
+	return &GetLumosLibrarySpectraS3Request{
+		LumosLibrary: lumosLibrary,
+	}
+}
+
+type ModifyLumosLibrarySpectraS3Request struct {
+	Domain                         *string
+	EndpointUrl                    *string
+	EnvironmentalProtectionEnabled *bool
+	LibraryId                      *string
+	LumosLibrary                   string
+	Password                       *string
+	TrustedCaCertificate           *string
+	Username                       *string
+}
+
+func NewModifyLumosLibrarySpectraS3Request(lumosLibrary string) *ModifyLumosLibrarySpectraS3Request {
+	return &ModifyLumosLibrarySpectraS3Request{
+		LumosLibrary: lumosLibrary,
+	}
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithDomain(domain string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.Domain = &domain
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithEndpointUrl(endpointUrl string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.EndpointUrl = &endpointUrl
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithEnvironmentalProtectionEnabled(environmentalProtectionEnabled bool) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.EnvironmentalProtectionEnabled = &environmentalProtectionEnabled
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithLibraryId(libraryId string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.LibraryId = &libraryId
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithPassword(password string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.Password = &password
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithTrustedCaCertificate(trustedCaCertificate string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.TrustedCaCertificate = &trustedCaCertificate
+	return modifyLumosLibrarySpectraS3Request
+}
+
+func (modifyLumosLibrarySpectraS3Request *ModifyLumosLibrarySpectraS3Request) WithUsername(username string) *ModifyLumosLibrarySpectraS3Request {
+	modifyLumosLibrarySpectraS3Request.Username = &username
+	return modifyLumosLibrarySpectraS3Request
 }
 
 type GetNodeSpectraS3Request struct {
@@ -6794,6 +7185,24 @@ func NewVerifySystemHealthSpectraS3Request() *VerifySystemHealthSpectraS3Request
 	return &VerifySystemHealthSpectraS3Request{}
 }
 
+type AllocateTapeSpectraS3Request struct {
+	Bucket        *string
+	StorageDomain string
+	TapeId        string
+}
+
+func NewAllocateTapeSpectraS3Request(storageDomain string, tapeId string) *AllocateTapeSpectraS3Request {
+	return &AllocateTapeSpectraS3Request{
+		TapeId:        tapeId,
+		StorageDomain: storageDomain,
+	}
+}
+
+func (allocateTapeSpectraS3Request *AllocateTapeSpectraS3Request) WithBucket(bucket string) *AllocateTapeSpectraS3Request {
+	allocateTapeSpectraS3Request.Bucket = &bucket
+	return allocateTapeSpectraS3Request
+}
+
 type CancelEjectOnAllTapesSpectraS3Request struct {
 }
 
@@ -6923,6 +7332,16 @@ func NewPutTapeDensityDirectiveSpectraS3Request(density TapeDriveType, partition
 	}
 }
 
+type DeallocateTapeSpectraS3Request struct {
+	TapeId string
+}
+
+func NewDeallocateTapeSpectraS3Request(tapeId string) *DeallocateTapeSpectraS3Request {
+	return &DeallocateTapeSpectraS3Request{
+		TapeId: tapeId,
+	}
+}
+
 type DeletePermanentlyLostTapeSpectraS3Request struct {
 	TapeId string
 }
@@ -6930,6 +7349,16 @@ type DeletePermanentlyLostTapeSpectraS3Request struct {
 func NewDeletePermanentlyLostTapeSpectraS3Request(tapeId string) *DeletePermanentlyLostTapeSpectraS3Request {
 	return &DeletePermanentlyLostTapeSpectraS3Request{
 		TapeId: tapeId,
+	}
+}
+
+type DeleteTapeAffinitySpectraS3Request struct {
+	TapeAffinity string
+}
+
+func NewDeleteTapeAffinitySpectraS3Request(tapeAffinity string) *DeleteTapeAffinitySpectraS3Request {
+	return &DeleteTapeAffinitySpectraS3Request{
+		TapeAffinity: tapeAffinity,
 	}
 }
 
@@ -7166,6 +7595,55 @@ func (getBlobsOnTapeSpectraS3Request *GetBlobsOnTapeSpectraS3Request) WithPageOf
 func (getBlobsOnTapeSpectraS3Request *GetBlobsOnTapeSpectraS3Request) WithPageStartMarker(pageStartMarker string) *GetBlobsOnTapeSpectraS3Request {
 	getBlobsOnTapeSpectraS3Request.PageStartMarker = &pageStartMarker
 	return getBlobsOnTapeSpectraS3Request
+}
+
+type GetTapeAffinitiesSpectraS3Request struct {
+	JobId           *string
+	Key             *string
+	LastPage        bool
+	PageLength      *int
+	PageOffset      *int
+	PageStartMarker *string
+	TapeId          *string
+}
+
+func NewGetTapeAffinitiesSpectraS3Request() *GetTapeAffinitiesSpectraS3Request {
+	return &GetTapeAffinitiesSpectraS3Request{}
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithJobId(jobId string) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.JobId = &jobId
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithKey(key string) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.Key = &key
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithLastPage() *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.LastPage = true
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithPageLength(pageLength int) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.PageLength = &pageLength
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithPageOffset(pageOffset int) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.PageOffset = &pageOffset
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithPageStartMarker(pageStartMarker string) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.PageStartMarker = &pageStartMarker
+	return getTapeAffinitiesSpectraS3Request
+}
+
+func (getTapeAffinitiesSpectraS3Request *GetTapeAffinitiesSpectraS3Request) WithTapeId(tapeId string) *GetTapeAffinitiesSpectraS3Request {
+	getTapeAffinitiesSpectraS3Request.TapeId = &tapeId
+	return getTapeAffinitiesSpectraS3Request
 }
 
 type GetTapeDensityDirectiveSpectraS3Request struct {
@@ -7642,12 +8120,16 @@ type GetTapesSpectraS3Request struct {
 	FullOfData                 *bool
 	LastPage                   bool
 	LastVerified               *string
+	MaxMlmHealthScore          *string
+	MinMlmHealthScore          *string
+	MlmHealthRating            MlmHealthRating
 	PageLength                 *int
 	PageOffset                 *int
 	PageStartMarker            *string
 	PartiallyVerifiedEndOfTape *string
 	Partition                  *string
 	PartitionId                *string
+	Preallocated               *bool
 	PreviousState              TapeState
 	SerialNumber               *string
 	SortBy                     *string
@@ -7713,6 +8195,21 @@ func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithLastVerified(lastV
 	return getTapesSpectraS3Request
 }
 
+func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithMaxMlmHealthScore(maxMlmHealthScore string) *GetTapesSpectraS3Request {
+	getTapesSpectraS3Request.MaxMlmHealthScore = &maxMlmHealthScore
+	return getTapesSpectraS3Request
+}
+
+func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithMinMlmHealthScore(minMlmHealthScore string) *GetTapesSpectraS3Request {
+	getTapesSpectraS3Request.MinMlmHealthScore = &minMlmHealthScore
+	return getTapesSpectraS3Request
+}
+
+func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithMlmHealthRating(mlmHealthRating MlmHealthRating) *GetTapesSpectraS3Request {
+	getTapesSpectraS3Request.MlmHealthRating = mlmHealthRating
+	return getTapesSpectraS3Request
+}
+
 func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithPageLength(pageLength int) *GetTapesSpectraS3Request {
 	getTapesSpectraS3Request.PageLength = &pageLength
 	return getTapesSpectraS3Request
@@ -7740,6 +8237,11 @@ func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithPartition(partitio
 
 func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithPartitionId(partitionId string) *GetTapesSpectraS3Request {
 	getTapesSpectraS3Request.PartitionId = &partitionId
+	return getTapesSpectraS3Request
+}
+
+func (getTapesSpectraS3Request *GetTapesSpectraS3Request) WithPreallocated(preallocated bool) *GetTapesSpectraS3Request {
+	getTapesSpectraS3Request.Preallocated = &preallocated
 	return getTapesSpectraS3Request
 }
 
@@ -8092,10 +8594,11 @@ func (rawImportAllTapesSpectraS3Request *RawImportAllTapesSpectraS3Request) With
 }
 
 type RawImportTapeSpectraS3Request struct {
-	BucketId        string
-	StorageDomainId *string
-	TapeId          string
-	TaskPriority    Priority
+	BucketId         string
+	ComputeChecksums *bool
+	StorageDomainId  *string
+	TapeId           string
+	TaskPriority     Priority
 }
 
 func NewRawImportTapeSpectraS3Request(bucketId string, tapeId string) *RawImportTapeSpectraS3Request {
@@ -8103,6 +8606,11 @@ func NewRawImportTapeSpectraS3Request(bucketId string, tapeId string) *RawImport
 		TapeId:   tapeId,
 		BucketId: bucketId,
 	}
+}
+
+func (rawImportTapeSpectraS3Request *RawImportTapeSpectraS3Request) WithComputeChecksums(computeChecksums bool) *RawImportTapeSpectraS3Request {
+	rawImportTapeSpectraS3Request.ComputeChecksums = &computeChecksums
+	return rawImportTapeSpectraS3Request
 }
 
 func (rawImportTapeSpectraS3Request *RawImportTapeSpectraS3Request) WithStorageDomainId(storageDomainId string) *RawImportTapeSpectraS3Request {

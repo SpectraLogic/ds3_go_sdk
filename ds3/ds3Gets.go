@@ -212,6 +212,41 @@ func (client *Client) GetDataPolicyAclsSpectraS3(ctx context.Context, request *m
 	return models.NewGetDataPolicyAclsSpectraS3Response(response, client.Logger)
 }
 
+func (client *Client) GetBlobStatsSpectraS3(ctx context.Context, request *models.GetBlobStatsSpectraS3Request) (*models.GetBlobStatsSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/blob_stats").
+		WithOptionalQueryParam("azure_target_id", request.AzureTargetId).
+		WithOptionalQueryParam("bucket_id", request.BucketId).
+		WithOptionalQueryParam("data_policy_id", request.DataPolicyId).
+		WithOptionalQueryParam("ds3_target_id", request.Ds3TargetId).
+		WithOptionalQueryParam("end_date", networking.Int64PtrToStrPtr(request.EndDate)).
+		WithOptionalQueryParam("job_id", request.JobId).
+		WithOptionalQueryParam("object_name", request.ObjectName).
+		WithOptionalQueryParam("pool_id", request.PoolId).
+		WithOptionalQueryParam("s3_target_id", request.S3TargetId).
+		WithOptionalQueryParam("start_date", networking.Int64PtrToStrPtr(request.StartDate)).
+		WithOptionalQueryParam("tape_id", request.TapeId).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetBlobStatsSpectraS3Response(response, client.Logger)
+}
+
 func (client *Client) GetBucketSpectraS3(ctx context.Context, request *models.GetBucketSpectraS3Request) (*models.GetBucketSpectraS3Response, error) {
 	// Build the http request
 	httpRequest, err := networking.NewHttpRequestBuilder().
@@ -1389,6 +1424,31 @@ func (client *Client) GetActiveJobSpectraS3(ctx context.Context, request *models
 	return models.NewGetActiveJobSpectraS3Response(response, client.Logger)
 }
 
+func (client *Client) GetActiveJobWithFullDetailsSpectraS3(ctx context.Context, request *models.GetActiveJobWithFullDetailsSpectraS3Request) (*models.GetActiveJobWithFullDetailsSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/active_job/"+request.ActiveJobId).
+		WithQueryParam("full_details", "").
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetActiveJobWithFullDetailsSpectraS3Response(response, client.Logger)
+}
+
 func (client *Client) GetActiveJobsSpectraS3(ctx context.Context, request *models.GetActiveJobsSpectraS3Request) (*models.GetActiveJobsSpectraS3Response, error) {
 	// Build the http request
 	httpRequest, err := networking.NewHttpRequestBuilder().
@@ -1424,6 +1484,44 @@ func (client *Client) GetActiveJobsSpectraS3(ctx context.Context, request *model
 
 	// Create a response object based on the result.
 	return models.NewGetActiveJobsSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) GetActiveJobsWithFullDetailsSpectraS3(ctx context.Context, request *models.GetActiveJobsWithFullDetailsSpectraS3Request) (*models.GetActiveJobsWithFullDetailsSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/active_job").
+		WithQueryParam("full_details", "").
+		WithOptionalQueryParam("aggregating", networking.BoolPtrToStrPtr(request.Aggregating)).
+		WithOptionalQueryParam("bucket_id", request.BucketId).
+		WithOptionalQueryParam("chunk_client_processing_order_guarantee", networking.InterfaceToStrPtr(request.ChunkClientProcessingOrderGuarantee)).
+		WithOptionalVoidQueryParam("last_page", request.LastPage).
+		WithOptionalQueryParam("name", request.Name).
+		WithOptionalQueryParam("page_length", networking.IntPtrToStrPtr(request.PageLength)).
+		WithOptionalQueryParam("page_offset", networking.IntPtrToStrPtr(request.PageOffset)).
+		WithOptionalQueryParam("page_start_marker", request.PageStartMarker).
+		WithOptionalQueryParam("priority", networking.InterfaceToStrPtr(request.Priority)).
+		WithOptionalQueryParam("rechunked", request.Rechunked).
+		WithOptionalQueryParam("request_type", networking.InterfaceToStrPtr(request.RequestType)).
+		WithOptionalQueryParam("truncated", networking.BoolPtrToStrPtr(request.Truncated)).
+		WithOptionalQueryParam("user_id", request.UserId).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetActiveJobsWithFullDetailsSpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) GetCanceledJobSpectraS3(ctx context.Context, request *models.GetCanceledJobSpectraS3Request) (*models.GetCanceledJobSpectraS3Response, error) {
@@ -1780,6 +1878,62 @@ func (client *Client) GetJobsSpectraS3(ctx context.Context, request *models.GetJ
 
 	// Create a response object based on the result.
 	return models.NewGetJobsSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) GetLumosLibrariesSpectraS3(ctx context.Context, request *models.GetLumosLibrariesSpectraS3Request) (*models.GetLumosLibrariesSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/lumos_library").
+		WithOptionalQueryParam("domain", request.Domain).
+		WithOptionalQueryParam("endpoint_url", request.EndpointUrl).
+		WithOptionalVoidQueryParam("last_page", request.LastPage).
+		WithOptionalQueryParam("library_id", request.LibraryId).
+		WithOptionalQueryParam("page_length", networking.IntPtrToStrPtr(request.PageLength)).
+		WithOptionalQueryParam("page_offset", networking.IntPtrToStrPtr(request.PageOffset)).
+		WithOptionalQueryParam("page_start_marker", request.PageStartMarker).
+		WithOptionalQueryParam("username", request.Username).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetLumosLibrariesSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) GetLumosLibrarySpectraS3(ctx context.Context, request *models.GetLumosLibrarySpectraS3Request) (*models.GetLumosLibrarySpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/lumos_library/"+request.LumosLibrary).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetLumosLibrarySpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) GetNodeSpectraS3(ctx context.Context, request *models.GetNodeSpectraS3Request) (*models.GetNodeSpectraS3Response, error) {
@@ -3318,6 +3472,37 @@ func (client *Client) GetBlobsOnTapeSpectraS3(ctx context.Context, request *mode
 	return models.NewGetBlobsOnTapeSpectraS3Response(response, client.Logger)
 }
 
+func (client *Client) GetTapeAffinitiesSpectraS3(ctx context.Context, request *models.GetTapeAffinitiesSpectraS3Request) (*models.GetTapeAffinitiesSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_GET).
+		WithPath("/_rest_/tape_affinity").
+		WithOptionalQueryParam("job_id", request.JobId).
+		WithOptionalQueryParam("key", request.Key).
+		WithOptionalVoidQueryParam("last_page", request.LastPage).
+		WithOptionalQueryParam("page_length", networking.IntPtrToStrPtr(request.PageLength)).
+		WithOptionalQueryParam("page_offset", networking.IntPtrToStrPtr(request.PageOffset)).
+		WithOptionalQueryParam("page_start_marker", request.PageStartMarker).
+		WithOptionalQueryParam("tape_id", request.TapeId).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+	httpRedirectDecorator := networking.NewHttpTempRedirectDecorator(networkRetryDecorator, client.clientPolicy.maxRedirect)
+
+	// Invoke the HTTP request.
+	response, requestErr := httpRedirectDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewGetTapeAffinitiesSpectraS3Response(response, client.Logger)
+}
+
 func (client *Client) GetTapeDensityDirectiveSpectraS3(ctx context.Context, request *models.GetTapeDensityDirectiveSpectraS3Request) (*models.GetTapeDensityDirectiveSpectraS3Response, error) {
 	// Build the http request
 	httpRequest, err := networking.NewHttpRequestBuilder().
@@ -3706,12 +3891,16 @@ func (client *Client) GetTapesSpectraS3(ctx context.Context, request *models.Get
 		WithOptionalQueryParam("full_of_data", networking.BoolPtrToStrPtr(request.FullOfData)).
 		WithOptionalVoidQueryParam("last_page", request.LastPage).
 		WithOptionalQueryParam("last_verified", request.LastVerified).
+		WithOptionalQueryParam("max_mlm_health_score", request.MaxMlmHealthScore).
+		WithOptionalQueryParam("min_mlm_health_score", request.MinMlmHealthScore).
+		WithOptionalQueryParam("mlm_health_rating", networking.InterfaceToStrPtr(request.MlmHealthRating)).
 		WithOptionalQueryParam("page_length", networking.IntPtrToStrPtr(request.PageLength)).
 		WithOptionalQueryParam("page_offset", networking.IntPtrToStrPtr(request.PageOffset)).
 		WithOptionalQueryParam("page_start_marker", request.PageStartMarker).
 		WithOptionalQueryParam("partially_verified_end_of_tape", request.PartiallyVerifiedEndOfTape).
 		WithOptionalQueryParam("partition", request.Partition).
 		WithOptionalQueryParam("partition_id", request.PartitionId).
+		WithOptionalQueryParam("preallocated", networking.BoolPtrToStrPtr(request.Preallocated)).
 		WithOptionalQueryParam("previous_state", networking.InterfaceToStrPtr(request.PreviousState)).
 		WithOptionalQueryParam("serial_number", request.SerialNumber).
 		WithOptionalQueryParam("sort_by", request.SortBy).
