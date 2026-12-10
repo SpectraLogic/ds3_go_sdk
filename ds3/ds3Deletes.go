@@ -710,6 +710,29 @@ func (client *Client) TruncateJobSpectraS3(ctx context.Context, request *models.
 	return models.NewTruncateJobSpectraS3Response(response, client.Logger)
 }
 
+func (client *Client) DeleteLumosLibrarySpectraS3(ctx context.Context, request *models.DeleteLumosLibrarySpectraS3Request) (*models.DeleteLumosLibrarySpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_DELETE).
+		WithPath("/_rest_/lumos_library/"+request.LumosLibrary).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewDeleteLumosLibrarySpectraS3Response(response, client.Logger)
+}
+
 func (client *Client) DeleteAzureTargetFailureNotificationRegistrationSpectraS3(ctx context.Context, request *models.DeleteAzureTargetFailureNotificationRegistrationSpectraS3Request) (*models.DeleteAzureTargetFailureNotificationRegistrationSpectraS3Response, error) {
 	// Build the http request
 	httpRequest, err := networking.NewHttpRequestBuilder().
@@ -1239,6 +1262,29 @@ func (client *Client) DeletePermanentlyLostTapeSpectraS3(ctx context.Context, re
 
 	// Create a response object based on the result.
 	return models.NewDeletePermanentlyLostTapeSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) DeleteTapeAffinitySpectraS3(ctx context.Context, request *models.DeleteTapeAffinitySpectraS3Request) (*models.DeleteTapeAffinitySpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_DELETE).
+		WithPath("/_rest_/tape_affinity/"+request.TapeAffinity).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewDeleteTapeAffinitySpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) DeleteTapeDensityDirectiveSpectraS3(ctx context.Context, request *models.DeleteTapeDensityDirectiveSpectraS3Request) (*models.DeleteTapeDensityDirectiveSpectraS3Response, error) {

@@ -49,6 +49,63 @@ func (physicalPlacement *PhysicalPlacement) parse(xmlNode *XmlNode, aggErr *Aggr
 	}
 }
 
+type AffinityLevel Enum
+
+const (
+	AFFINITY_LEVEL_STRICT      AffinityLevel = 1 + iota
+	AFFINITY_LEVEL_BEST_EFFORT AffinityLevel = 1 + iota
+	AFFINITY_LEVEL_PREFERRED   AffinityLevel = 1 + iota
+)
+
+func (affinityLevel *AffinityLevel) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*affinityLevel = UNDEFINED
+	case "STRICT":
+		*affinityLevel = AFFINITY_LEVEL_STRICT
+	case "BEST_EFFORT":
+		*affinityLevel = AFFINITY_LEVEL_BEST_EFFORT
+	case "PREFERRED":
+		*affinityLevel = AFFINITY_LEVEL_PREFERRED
+	default:
+		*affinityLevel = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into AffinityLevel", str))
+	}
+	return nil
+}
+
+func (affinityLevel AffinityLevel) String() string {
+	switch affinityLevel {
+	case AFFINITY_LEVEL_STRICT:
+		return "STRICT"
+	case AFFINITY_LEVEL_BEST_EFFORT:
+		return "BEST_EFFORT"
+	case AFFINITY_LEVEL_PREFERRED:
+		return "PREFERRED"
+	default:
+		return ""
+	}
+}
+
+func (affinityLevel AffinityLevel) StringPtr() *string {
+	if affinityLevel == UNDEFINED {
+		return nil
+	}
+	result := affinityLevel.String()
+	return &result
+}
+
+func newAffinityLevelFromContent(content []byte, aggErr *AggregateError) *AffinityLevel {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(AffinityLevel)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
 type AutoInspectMode Enum
 
 const (
@@ -169,6 +226,47 @@ func (blob *Blob) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log
 			blob.ObjectId = parseString(child.Content)
 		default:
 			logger.Warningf("unable to parse unknown xml tag '%s' while parsing Blob.", child.XMLName.Local)
+		}
+	}
+}
+
+type BlobStats struct {
+	ActiveGetCount     int64
+	ActivePutCount     int64
+	AverageSizeInBytes int64
+	BlobCount          int64
+	InCacheCount       int64
+	IomWorkCount       int64
+	ObsoleteCount      int64
+	SuspectCount       int64
+	TotalSizeInBytes   int64
+}
+
+func (blobStats *BlobStats) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "ActiveGetCount":
+			blobStats.ActiveGetCount = parseInt64(child.Content, aggErr)
+		case "ActivePutCount":
+			blobStats.ActivePutCount = parseInt64(child.Content, aggErr)
+		case "AverageSizeInBytes":
+			blobStats.AverageSizeInBytes = parseInt64(child.Content, aggErr)
+		case "BlobCount":
+			blobStats.BlobCount = parseInt64(child.Content, aggErr)
+		case "InCacheCount":
+			blobStats.InCacheCount = parseInt64(child.Content, aggErr)
+		case "IomWorkCount":
+			blobStats.IomWorkCount = parseInt64(child.Content, aggErr)
+		case "ObsoleteCount":
+			blobStats.ObsoleteCount = parseInt64(child.Content, aggErr)
+		case "SuspectCount":
+			blobStats.SuspectCount = parseInt64(child.Content, aggErr)
+		case "TotalSizeInBytes":
+			blobStats.TotalSizeInBytes = parseInt64(child.Content, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing BlobStats.", child.XMLName.Local)
 		}
 	}
 }
@@ -676,6 +774,7 @@ type DataPathBackend struct {
 	AlwaysRollback                            bool
 	AutoActivateTimeoutInMins                 *int
 	AutoInspect                               AutoInspectMode
+	AutomaticTapeDecommissionEnabled          bool
 	CacheAvailableRetryAfterInSeconds         int
 	DefaultVerifyDataAfterImport              *Priority
 	DefaultVerifyDataPriorToImport            bool
@@ -688,6 +787,10 @@ type DataPathBackend struct {
 	MaxNumberOfConcurrentJobs                 int
 	PartiallyVerifyLastPercentOfTapes         *int
 	PoolSafetyEnabled                         bool
+	StopDriveIoWhenImpaired                   bool
+	TapeDecommissionThreshold                 int
+	TapeRetireEnabled                         bool
+	TapeRetireThreshold                       int
 	UnavailableMediaPolicy                    UnavailableMediaUsagePolicy
 	UnavailablePoolMaxJobRetryInMins          int
 	UnavailableTapePartitionMaxJobRetryInMins int
@@ -709,6 +812,8 @@ func (dataPathBackend *DataPathBackend) parse(xmlNode *XmlNode, aggErr *Aggregat
 			dataPathBackend.AutoActivateTimeoutInMins = parseNullableInt(child.Content, aggErr)
 		case "AutoInspect":
 			parseEnum(child.Content, &dataPathBackend.AutoInspect, aggErr)
+		case "AutomaticTapeDecommissionEnabled":
+			dataPathBackend.AutomaticTapeDecommissionEnabled = parseBool(child.Content, aggErr)
 		case "CacheAvailableRetryAfterInSeconds":
 			dataPathBackend.CacheAvailableRetryAfterInSeconds = parseInt(child.Content, aggErr)
 		case "DefaultVerifyDataAfterImport":
@@ -733,6 +838,14 @@ func (dataPathBackend *DataPathBackend) parse(xmlNode *XmlNode, aggErr *Aggregat
 			dataPathBackend.PartiallyVerifyLastPercentOfTapes = parseNullableInt(child.Content, aggErr)
 		case "PoolSafetyEnabled":
 			dataPathBackend.PoolSafetyEnabled = parseBool(child.Content, aggErr)
+		case "StopDriveIoWhenImpaired":
+			dataPathBackend.StopDriveIoWhenImpaired = parseBool(child.Content, aggErr)
+		case "TapeDecommissionThreshold":
+			dataPathBackend.TapeDecommissionThreshold = parseInt(child.Content, aggErr)
+		case "TapeRetireEnabled":
+			dataPathBackend.TapeRetireEnabled = parseBool(child.Content, aggErr)
+		case "TapeRetireThreshold":
+			dataPathBackend.TapeRetireThreshold = parseInt(child.Content, aggErr)
 		case "UnavailableMediaPolicy":
 			parseEnum(child.Content, &dataPathBackend.UnavailableMediaPolicy, aggErr)
 		case "UnavailablePoolMaxJobRetryInMins":
@@ -1292,6 +1405,8 @@ func newIomTypeFromContent(content []byte, aggErr *AggregateError) *IomType {
 }
 
 type ActiveJob struct {
+	AffinityKey                         *string
+	AffinityLevel                       AffinityLevel
 	Aggregating                         bool
 	BucketId                            string
 	CachedSizeInBytes                   int64
@@ -1323,6 +1438,10 @@ func (activeJob *ActiveJob) parse(xmlNode *XmlNode, aggErr *AggregateError, logg
 	// Parse Child Nodes
 	for _, child := range xmlNode.Children {
 		switch child.XMLName.Local {
+		case "AffinityKey":
+			activeJob.AffinityKey = parseNullableString(child.Content)
+		case "AffinityLevel":
+			parseEnum(child.Content, &activeJob.AffinityLevel, aggErr)
 		case "Aggregating":
 			activeJob.Aggregating = parseBool(child.Content, aggErr)
 		case "BucketId":
@@ -1770,6 +1889,73 @@ func (node *Node) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log
 	}
 }
 
+type PersistenceType Enum
+
+const (
+	PERSISTENCE_TYPE_POOL  PersistenceType = 1 + iota
+	PERSISTENCE_TYPE_TAPE  PersistenceType = 1 + iota
+	PERSISTENCE_TYPE_DS3   PersistenceType = 1 + iota
+	PERSISTENCE_TYPE_S3    PersistenceType = 1 + iota
+	PERSISTENCE_TYPE_AZURE PersistenceType = 1 + iota
+)
+
+func (persistenceType *PersistenceType) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*persistenceType = UNDEFINED
+	case "POOL":
+		*persistenceType = PERSISTENCE_TYPE_POOL
+	case "TAPE":
+		*persistenceType = PERSISTENCE_TYPE_TAPE
+	case "DS3":
+		*persistenceType = PERSISTENCE_TYPE_DS3
+	case "S3":
+		*persistenceType = PERSISTENCE_TYPE_S3
+	case "AZURE":
+		*persistenceType = PERSISTENCE_TYPE_AZURE
+	default:
+		*persistenceType = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into PersistenceType", str))
+	}
+	return nil
+}
+
+func (persistenceType PersistenceType) String() string {
+	switch persistenceType {
+	case PERSISTENCE_TYPE_POOL:
+		return "POOL"
+	case PERSISTENCE_TYPE_TAPE:
+		return "TAPE"
+	case PERSISTENCE_TYPE_DS3:
+		return "DS3"
+	case PERSISTENCE_TYPE_S3:
+		return "S3"
+	case PERSISTENCE_TYPE_AZURE:
+		return "AZURE"
+	default:
+		return ""
+	}
+}
+
+func (persistenceType PersistenceType) StringPtr() *string {
+	if persistenceType == UNDEFINED {
+		return nil
+	}
+	result := persistenceType.String()
+	return &result
+}
+
+func newPersistenceTypeFromContent(content []byte, aggErr *AggregateError) *PersistenceType {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(PersistenceType)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
 type S3DataReplicationRule struct {
 	DataPolicyId           string
 	Id                     string
@@ -1873,38 +2059,6 @@ func newS3InitialDataPlacementPolicyFromContent(content []byte, aggErr *Aggregat
 	result := new(S3InitialDataPlacementPolicy)
 	parseEnum(content, result, aggErr)
 	return result
-}
-
-type S3Object struct {
-	BucketId     string
-	CreationDate *string
-	Id           string
-	Latest       bool
-	Name         *string
-	Type         S3ObjectType
-}
-
-func (s3Object *S3Object) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
-
-	// Parse Child Nodes
-	for _, child := range xmlNode.Children {
-		switch child.XMLName.Local {
-		case "BucketId":
-			s3Object.BucketId = parseString(child.Content)
-		case "CreationDate":
-			s3Object.CreationDate = parseNullableString(child.Content)
-		case "Id":
-			s3Object.Id = parseString(child.Content)
-		case "Latest":
-			s3Object.Latest = parseBool(child.Content, aggErr)
-		case "Name":
-			s3Object.Name = parseNullableString(child.Content)
-		case "Type":
-			parseEnum(child.Content, &s3Object.Type, aggErr)
-		default:
-			logger.Warningf("unable to parse unknown xml tag '%s' while parsing S3Object.", child.XMLName.Local)
-		}
-	}
 }
 
 type S3ObjectType Enum
@@ -2584,6 +2738,7 @@ type WriteOptimization Enum
 
 const (
 	WRITE_OPTIMIZATION_CAPACITY    WriteOptimization = 1 + iota
+	WRITE_OPTIMIZATION_AUTO        WriteOptimization = 1 + iota
 	WRITE_OPTIMIZATION_PERFORMANCE WriteOptimization = 1 + iota
 )
 
@@ -2594,6 +2749,8 @@ func (writeOptimization *WriteOptimization) UnmarshalText(text []byte) error {
 		*writeOptimization = UNDEFINED
 	case "CAPACITY":
 		*writeOptimization = WRITE_OPTIMIZATION_CAPACITY
+	case "AUTO":
+		*writeOptimization = WRITE_OPTIMIZATION_AUTO
 	case "PERFORMANCE":
 		*writeOptimization = WRITE_OPTIMIZATION_PERFORMANCE
 	default:
@@ -2607,6 +2764,8 @@ func (writeOptimization WriteOptimization) String() string {
 	switch writeOptimization {
 	case WRITE_OPTIMIZATION_CAPACITY:
 		return "CAPACITY"
+	case WRITE_OPTIMIZATION_AUTO:
+		return "AUTO"
 	case WRITE_OPTIMIZATION_PERFORMANCE:
 		return "PERFORMANCE"
 	default:
@@ -3574,6 +3733,7 @@ type CacheFilesystem struct {
 	BurstThreshold                    float64
 	CacheSafetyEnabled                bool
 	Id                                string
+	LeasedCapacityInBytes             int64
 	MaxCapacityInBytes                *int64
 	MaxPercentUtilizationOfFilesystem *float64
 	NeedsReconcile                    bool
@@ -3596,6 +3756,8 @@ func (cacheFilesystem *CacheFilesystem) parse(xmlNode *XmlNode, aggErr *Aggregat
 			cacheFilesystem.CacheSafetyEnabled = parseBool(child.Content, aggErr)
 		case "Id":
 			cacheFilesystem.Id = parseString(child.Content)
+		case "LeasedCapacityInBytes":
+			cacheFilesystem.LeasedCapacityInBytes = parseInt64(child.Content, aggErr)
 		case "MaxCapacityInBytes":
 			cacheFilesystem.MaxCapacityInBytes = parseNullableInt64(child.Content, aggErr)
 		case "MaxPercentUtilizationOfFilesystem":
@@ -4186,6 +4348,206 @@ func newReservedTaskTypeFromContent(content []byte, aggErr *AggregateError) *Res
 	return result
 }
 
+type Tape struct {
+	AllowRollback                bool
+	AssignedToStorageDomain      bool
+	AvailableRawCapacity         *int64
+	BarCode                      *string
+	BucketId                     *string
+	CharacterizationVer          *string
+	DescriptionForIdentification *string
+	DriveId                      *string
+	DriveSerialNumber            *string
+	EjectDate                    *string
+	EjectLabel                   *string
+	EjectLocation                *string
+	EjectPending                 *string
+	FullOfData                   bool
+	Id                           string
+	InDrive                      bool
+	LastAccessed                 *string
+	LastCheckpoint               *string
+	LastModified                 *string
+	LastVerified                 *string
+	MlmHealthRating              *MlmHealthRating
+	MlmHealthScore               *float64
+	MostRecentFailure            *DetailedTapeFailure
+	PartiallyVerifiedEndOfTape   *string
+	PartitionId                  *string
+	Preallocated                 bool
+	PreviousState                *TapeState
+	Role                         TapeRole
+	SerialNumber                 *string
+	State                        TapeState
+	StorageDomainMemberId        *string
+	TakeOwnershipPending         bool
+	TotalRawCapacity             *int64
+	Type                         string
+	VerifyPending                *Priority
+	WriteProtected               bool
+}
+
+func (tape *Tape) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "AllowRollback":
+			tape.AllowRollback = parseBool(child.Content, aggErr)
+		case "AssignedToStorageDomain":
+			tape.AssignedToStorageDomain = parseBool(child.Content, aggErr)
+		case "AvailableRawCapacity":
+			tape.AvailableRawCapacity = parseNullableInt64(child.Content, aggErr)
+		case "BarCode":
+			tape.BarCode = parseNullableString(child.Content)
+		case "BucketId":
+			tape.BucketId = parseNullableString(child.Content)
+		case "CharacterizationVer":
+			tape.CharacterizationVer = parseNullableString(child.Content)
+		case "DescriptionForIdentification":
+			tape.DescriptionForIdentification = parseNullableString(child.Content)
+		case "DriveId":
+			tape.DriveId = parseNullableString(child.Content)
+		case "DriveSerialNumber":
+			tape.DriveSerialNumber = parseNullableString(child.Content)
+		case "EjectDate":
+			tape.EjectDate = parseNullableString(child.Content)
+		case "EjectLabel":
+			tape.EjectLabel = parseNullableString(child.Content)
+		case "EjectLocation":
+			tape.EjectLocation = parseNullableString(child.Content)
+		case "EjectPending":
+			tape.EjectPending = parseNullableString(child.Content)
+		case "FullOfData":
+			tape.FullOfData = parseBool(child.Content, aggErr)
+		case "Id":
+			tape.Id = parseString(child.Content)
+		case "InDrive":
+			tape.InDrive = parseBool(child.Content, aggErr)
+		case "LastAccessed":
+			tape.LastAccessed = parseNullableString(child.Content)
+		case "LastCheckpoint":
+			tape.LastCheckpoint = parseNullableString(child.Content)
+		case "LastModified":
+			tape.LastModified = parseNullableString(child.Content)
+		case "LastVerified":
+			tape.LastVerified = parseNullableString(child.Content)
+		case "MlmHealthRating":
+			tape.MlmHealthRating = newMlmHealthRatingFromContent(child.Content, aggErr)
+		case "MlmHealthScore":
+			tape.MlmHealthScore = parseNullableFloat64(child.Content, aggErr)
+		case "MostRecentFailure":
+			var model DetailedTapeFailure
+			model.parse(&child, aggErr, logger)
+			tape.MostRecentFailure = &model
+		case "PartiallyVerifiedEndOfTape":
+			tape.PartiallyVerifiedEndOfTape = parseNullableString(child.Content)
+		case "PartitionId":
+			tape.PartitionId = parseNullableString(child.Content)
+		case "Preallocated":
+			tape.Preallocated = parseBool(child.Content, aggErr)
+		case "PreviousState":
+			tape.PreviousState = newTapeStateFromContent(child.Content, aggErr)
+		case "Role":
+			parseEnum(child.Content, &tape.Role, aggErr)
+		case "SerialNumber":
+			tape.SerialNumber = parseNullableString(child.Content)
+		case "State":
+			parseEnum(child.Content, &tape.State, aggErr)
+		case "StorageDomainMemberId":
+			tape.StorageDomainMemberId = parseNullableString(child.Content)
+		case "TakeOwnershipPending":
+			tape.TakeOwnershipPending = parseBool(child.Content, aggErr)
+		case "TotalRawCapacity":
+			tape.TotalRawCapacity = parseNullableInt64(child.Content, aggErr)
+		case "Type":
+			tape.Type = parseString(child.Content)
+		case "VerifyPending":
+			tape.VerifyPending = newPriorityFromContent(child.Content, aggErr)
+		case "WriteProtected":
+			tape.WriteProtected = parseBool(child.Content, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing Tape.", child.XMLName.Local)
+		}
+	}
+}
+
+func parseTapeSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateError, logger sdk_log.Logger) []Tape {
+	var result []Tape
+	for _, curXmlNode := range xmlNodes {
+		if curXmlNode.XMLName.Local == tagName {
+			var curResult Tape
+			curResult.parse(&curXmlNode, aggErr, logger)
+			result = append(result, curResult)
+		} else {
+			logger.Warningf("Discovered unexpected xml tag '%s' when expected tag '%s' when parsing Tape struct.", curXmlNode.XMLName.Local, tagName)
+		}
+	}
+	return result
+}
+
+type EnvironmentStatus Enum
+
+const (
+	ENVIRONMENT_STATUS_NORMAL           EnvironmentStatus = 1 + iota
+	ENVIRONMENT_STATUS_STOP_IO          EnvironmentStatus = 1 + iota
+	ENVIRONMENT_STATUS_NO_COMMUNICATION EnvironmentStatus = 1 + iota
+	ENVIRONMENT_STATUS_UNKNOWN          EnvironmentStatus = 1 + iota
+)
+
+func (environmentStatus *EnvironmentStatus) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*environmentStatus = UNDEFINED
+	case "NORMAL":
+		*environmentStatus = ENVIRONMENT_STATUS_NORMAL
+	case "STOP_IO":
+		*environmentStatus = ENVIRONMENT_STATUS_STOP_IO
+	case "NO_COMMUNICATION":
+		*environmentStatus = ENVIRONMENT_STATUS_NO_COMMUNICATION
+	case "UNKNOWN":
+		*environmentStatus = ENVIRONMENT_STATUS_UNKNOWN
+	default:
+		*environmentStatus = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into EnvironmentStatus", str))
+	}
+	return nil
+}
+
+func (environmentStatus EnvironmentStatus) String() string {
+	switch environmentStatus {
+	case ENVIRONMENT_STATUS_NORMAL:
+		return "NORMAL"
+	case ENVIRONMENT_STATUS_STOP_IO:
+		return "STOP_IO"
+	case ENVIRONMENT_STATUS_NO_COMMUNICATION:
+		return "NO_COMMUNICATION"
+	case ENVIRONMENT_STATUS_UNKNOWN:
+		return "UNKNOWN"
+	default:
+		return ""
+	}
+}
+
+func (environmentStatus EnvironmentStatus) StringPtr() *string {
+	if environmentStatus == UNDEFINED {
+		return nil
+	}
+	result := environmentStatus.String()
+	return &result
+}
+
+func newEnvironmentStatusFromContent(content []byte, aggErr *AggregateError) *EnvironmentStatus {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(EnvironmentStatus)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
 type ImportExportConfiguration Enum
 
 const (
@@ -4238,6 +4600,173 @@ func newImportExportConfigurationFromContent(content []byte, aggErr *AggregateEr
 	return result
 }
 
+type LibraryHealthStatus Enum
+
+const (
+	LIBRARY_HEALTH_STATUS_READY                        LibraryHealthStatus = 1 + iota
+	LIBRARY_HEALTH_STATUS_INITIALIZING                 LibraryHealthStatus = 1 + iota
+	LIBRARY_HEALTH_STATUS_MANUAL_INTERVENTION_REQUIRED LibraryHealthStatus = 1 + iota
+	LIBRARY_HEALTH_STATUS_NO_COMMUNICATION             LibraryHealthStatus = 1 + iota
+)
+
+func (libraryHealthStatus *LibraryHealthStatus) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*libraryHealthStatus = UNDEFINED
+	case "READY":
+		*libraryHealthStatus = LIBRARY_HEALTH_STATUS_READY
+	case "INITIALIZING":
+		*libraryHealthStatus = LIBRARY_HEALTH_STATUS_INITIALIZING
+	case "MANUAL_INTERVENTION_REQUIRED":
+		*libraryHealthStatus = LIBRARY_HEALTH_STATUS_MANUAL_INTERVENTION_REQUIRED
+	case "NO_COMMUNICATION":
+		*libraryHealthStatus = LIBRARY_HEALTH_STATUS_NO_COMMUNICATION
+	default:
+		*libraryHealthStatus = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into LibraryHealthStatus", str))
+	}
+	return nil
+}
+
+func (libraryHealthStatus LibraryHealthStatus) String() string {
+	switch libraryHealthStatus {
+	case LIBRARY_HEALTH_STATUS_READY:
+		return "READY"
+	case LIBRARY_HEALTH_STATUS_INITIALIZING:
+		return "INITIALIZING"
+	case LIBRARY_HEALTH_STATUS_MANUAL_INTERVENTION_REQUIRED:
+		return "MANUAL_INTERVENTION_REQUIRED"
+	case LIBRARY_HEALTH_STATUS_NO_COMMUNICATION:
+		return "NO_COMMUNICATION"
+	default:
+		return ""
+	}
+}
+
+func (libraryHealthStatus LibraryHealthStatus) StringPtr() *string {
+	if libraryHealthStatus == UNDEFINED {
+		return nil
+	}
+	result := libraryHealthStatus.String()
+	return &result
+}
+
+func newLibraryHealthStatusFromContent(content []byte, aggErr *AggregateError) *LibraryHealthStatus {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(LibraryHealthStatus)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
+type LumosLibrary struct {
+	Domain                         *string
+	EndpointUrl                    *string
+	EnvironmentalProtectionEnabled bool
+	Id                             string
+	LibraryId                      string
+	Password                       *string
+	TrustedCaCertificate           *string
+	Username                       *string
+}
+
+func (lumosLibrary *LumosLibrary) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "Domain":
+			lumosLibrary.Domain = parseNullableString(child.Content)
+		case "EndpointUrl":
+			lumosLibrary.EndpointUrl = parseNullableString(child.Content)
+		case "EnvironmentalProtectionEnabled":
+			lumosLibrary.EnvironmentalProtectionEnabled = parseBool(child.Content, aggErr)
+		case "Id":
+			lumosLibrary.Id = parseString(child.Content)
+		case "LibraryId":
+			lumosLibrary.LibraryId = parseString(child.Content)
+		case "Password":
+			lumosLibrary.Password = parseNullableString(child.Content)
+		case "TrustedCaCertificate":
+			lumosLibrary.TrustedCaCertificate = parseNullableString(child.Content)
+		case "Username":
+			lumosLibrary.Username = parseNullableString(child.Content)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing LumosLibrary.", child.XMLName.Local)
+		}
+	}
+}
+
+type MlmHealthRating Enum
+
+const (
+	MLM_HEALTH_RATING_CRITICAL MlmHealthRating = 1 + iota
+	MLM_HEALTH_RATING_POOR     MlmHealthRating = 1 + iota
+	MLM_HEALTH_RATING_AVERAGE  MlmHealthRating = 1 + iota
+	MLM_HEALTH_RATING_GOOD     MlmHealthRating = 1 + iota
+	MLM_HEALTH_RATING_UNKNOWN  MlmHealthRating = 1 + iota
+)
+
+func (mlmHealthRating *MlmHealthRating) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*mlmHealthRating = UNDEFINED
+	case "CRITICAL":
+		*mlmHealthRating = MLM_HEALTH_RATING_CRITICAL
+	case "POOR":
+		*mlmHealthRating = MLM_HEALTH_RATING_POOR
+	case "AVERAGE":
+		*mlmHealthRating = MLM_HEALTH_RATING_AVERAGE
+	case "GOOD":
+		*mlmHealthRating = MLM_HEALTH_RATING_GOOD
+	case "UNKNOWN":
+		*mlmHealthRating = MLM_HEALTH_RATING_UNKNOWN
+	default:
+		*mlmHealthRating = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into MlmHealthRating", str))
+	}
+	return nil
+}
+
+func (mlmHealthRating MlmHealthRating) String() string {
+	switch mlmHealthRating {
+	case MLM_HEALTH_RATING_CRITICAL:
+		return "CRITICAL"
+	case MLM_HEALTH_RATING_POOR:
+		return "POOR"
+	case MLM_HEALTH_RATING_AVERAGE:
+		return "AVERAGE"
+	case MLM_HEALTH_RATING_GOOD:
+		return "GOOD"
+	case MLM_HEALTH_RATING_UNKNOWN:
+		return "UNKNOWN"
+	default:
+		return ""
+	}
+}
+
+func (mlmHealthRating MlmHealthRating) StringPtr() *string {
+	if mlmHealthRating == UNDEFINED {
+		return nil
+	}
+	result := mlmHealthRating.String()
+	return &result
+}
+
+func newMlmHealthRatingFromContent(content []byte, aggErr *AggregateError) *MlmHealthRating {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(MlmHealthRating)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
 type SuspectBlobTape struct {
 	BlobId     string
 	Id         string
@@ -4264,119 +4793,30 @@ func (suspectBlobTape *SuspectBlobTape) parse(xmlNode *XmlNode, aggErr *Aggregat
 	}
 }
 
-type Tape struct {
-	AllowRollback                bool
-	AssignedToStorageDomain      bool
-	AvailableRawCapacity         *int64
-	BarCode                      *string
-	BucketId                     *string
-	CharacterizationVer          *string
-	DescriptionForIdentification *string
-	EjectDate                    *string
-	EjectLabel                   *string
-	EjectLocation                *string
-	EjectPending                 *string
-	FullOfData                   bool
-	Id                           string
-	LastAccessed                 *string
-	LastCheckpoint               *string
-	LastModified                 *string
-	LastVerified                 *string
-	PartiallyVerifiedEndOfTape   *string
-	PartitionId                  *string
-	PreviousState                *TapeState
-	Role                         TapeRole
-	SerialNumber                 *string
-	State                        TapeState
-	StorageDomainMemberId        *string
-	TakeOwnershipPending         bool
-	TotalRawCapacity             *int64
-	Type                         string
-	VerifyPending                *Priority
-	WriteProtected               bool
+type TapeAffinity struct {
+	Id     string
+	JobId  *string
+	Key    *string
+	TapeId string
 }
 
-func (tape *Tape) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+func (tapeAffinity *TapeAffinity) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
 
 	// Parse Child Nodes
 	for _, child := range xmlNode.Children {
 		switch child.XMLName.Local {
-		case "AllowRollback":
-			tape.AllowRollback = parseBool(child.Content, aggErr)
-		case "AssignedToStorageDomain":
-			tape.AssignedToStorageDomain = parseBool(child.Content, aggErr)
-		case "AvailableRawCapacity":
-			tape.AvailableRawCapacity = parseNullableInt64(child.Content, aggErr)
-		case "BarCode":
-			tape.BarCode = parseNullableString(child.Content)
-		case "BucketId":
-			tape.BucketId = parseNullableString(child.Content)
-		case "CharacterizationVer":
-			tape.CharacterizationVer = parseNullableString(child.Content)
-		case "DescriptionForIdentification":
-			tape.DescriptionForIdentification = parseNullableString(child.Content)
-		case "EjectDate":
-			tape.EjectDate = parseNullableString(child.Content)
-		case "EjectLabel":
-			tape.EjectLabel = parseNullableString(child.Content)
-		case "EjectLocation":
-			tape.EjectLocation = parseNullableString(child.Content)
-		case "EjectPending":
-			tape.EjectPending = parseNullableString(child.Content)
-		case "FullOfData":
-			tape.FullOfData = parseBool(child.Content, aggErr)
 		case "Id":
-			tape.Id = parseString(child.Content)
-		case "LastAccessed":
-			tape.LastAccessed = parseNullableString(child.Content)
-		case "LastCheckpoint":
-			tape.LastCheckpoint = parseNullableString(child.Content)
-		case "LastModified":
-			tape.LastModified = parseNullableString(child.Content)
-		case "LastVerified":
-			tape.LastVerified = parseNullableString(child.Content)
-		case "PartiallyVerifiedEndOfTape":
-			tape.PartiallyVerifiedEndOfTape = parseNullableString(child.Content)
-		case "PartitionId":
-			tape.PartitionId = parseNullableString(child.Content)
-		case "PreviousState":
-			tape.PreviousState = newTapeStateFromContent(child.Content, aggErr)
-		case "Role":
-			parseEnum(child.Content, &tape.Role, aggErr)
-		case "SerialNumber":
-			tape.SerialNumber = parseNullableString(child.Content)
-		case "State":
-			parseEnum(child.Content, &tape.State, aggErr)
-		case "StorageDomainMemberId":
-			tape.StorageDomainMemberId = parseNullableString(child.Content)
-		case "TakeOwnershipPending":
-			tape.TakeOwnershipPending = parseBool(child.Content, aggErr)
-		case "TotalRawCapacity":
-			tape.TotalRawCapacity = parseNullableInt64(child.Content, aggErr)
-		case "Type":
-			tape.Type = parseString(child.Content)
-		case "VerifyPending":
-			tape.VerifyPending = newPriorityFromContent(child.Content, aggErr)
-		case "WriteProtected":
-			tape.WriteProtected = parseBool(child.Content, aggErr)
+			tapeAffinity.Id = parseString(child.Content)
+		case "JobId":
+			tapeAffinity.JobId = parseNullableString(child.Content)
+		case "Key":
+			tapeAffinity.Key = parseNullableString(child.Content)
+		case "TapeId":
+			tapeAffinity.TapeId = parseString(child.Content)
 		default:
-			logger.Warningf("unable to parse unknown xml tag '%s' while parsing Tape.", child.XMLName.Local)
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing TapeAffinity.", child.XMLName.Local)
 		}
 	}
-}
-
-func parseTapeSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateError, logger sdk_log.Logger) []Tape {
-	var result []Tape
-	for _, curXmlNode := range xmlNodes {
-		if curXmlNode.XMLName.Local == tagName {
-			var curResult Tape
-			curResult.parse(&curXmlNode, aggErr, logger)
-			result = append(result, curResult)
-		} else {
-			logger.Warningf("Discovered unexpected xml tag '%s' when expected tag '%s' when parsing Tape struct.", curXmlNode.XMLName.Local, tagName)
-		}
-	}
-	return result
 }
 
 type TapeDensityDirective struct {
@@ -4875,32 +5315,6 @@ func newTapeFailureTypeFromContent(content []byte, aggErr *AggregateError) *Tape
 	return result
 }
 
-type TapeLibrary struct {
-	Id            string
-	ManagementUrl *string
-	Name          *string
-	SerialNumber  *string
-}
-
-func (tapeLibrary *TapeLibrary) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
-
-	// Parse Child Nodes
-	for _, child := range xmlNode.Children {
-		switch child.XMLName.Local {
-		case "Id":
-			tapeLibrary.Id = parseString(child.Content)
-		case "ManagementUrl":
-			tapeLibrary.ManagementUrl = parseNullableString(child.Content)
-		case "Name":
-			tapeLibrary.Name = parseNullableString(child.Content)
-		case "SerialNumber":
-			tapeLibrary.SerialNumber = parseNullableString(child.Content)
-		default:
-			logger.Warningf("unable to parse unknown xml tag '%s' while parsing TapeLibrary.", child.XMLName.Local)
-		}
-	}
-}
-
 type TapePartition struct {
 	AutoCompactionEnabled      bool
 	AutoQuiesceEnabled         bool
@@ -5178,8 +5592,9 @@ func newTapePartitionStateFromContent(content []byte, aggErr *AggregateError) *T
 type TapeRole Enum
 
 const (
-	TAPE_ROLE_NORMAL TapeRole = 1 + iota
-	TAPE_ROLE_TEST   TapeRole = 1 + iota
+	TAPE_ROLE_NORMAL         TapeRole = 1 + iota
+	TAPE_ROLE_TEST           TapeRole = 1 + iota
+	TAPE_ROLE_DECOMMISSIONED TapeRole = 1 + iota
 )
 
 func (tapeRole *TapeRole) UnmarshalText(text []byte) error {
@@ -5191,6 +5606,8 @@ func (tapeRole *TapeRole) UnmarshalText(text []byte) error {
 		*tapeRole = TAPE_ROLE_NORMAL
 	case "TEST":
 		*tapeRole = TAPE_ROLE_TEST
+	case "DECOMMISSIONED":
+		*tapeRole = TAPE_ROLE_DECOMMISSIONED
 	default:
 		*tapeRole = UNDEFINED
 		return errors.New(fmt.Sprintf("Cannot marshal '%s' into TapeRole", str))
@@ -5204,6 +5621,8 @@ func (tapeRole TapeRole) String() string {
 		return "NORMAL"
 	case TAPE_ROLE_TEST:
 		return "TEST"
+	case TAPE_ROLE_DECOMMISSIONED:
+		return "DECOMMISSIONED"
 	default:
 		return ""
 	}
@@ -6297,9 +6716,11 @@ type BlobStoreTaskInformation struct {
 	DurationScheduled  *Duration
 	Id                 int64
 	JobIds             []string
+	LastError          *TaskError
 	Name               *string
 	PoolId             *string
 	Priority           Priority
+	RemainingWork      []JobRemainingWork
 	State              BlobStoreTaskState
 	TapeId             *string
 	TargetId           *string
@@ -6331,12 +6752,18 @@ func (blobStoreTaskInformation *BlobStoreTaskInformation) parse(xmlNode *XmlNode
 			blobStoreTaskInformation.Id = parseInt64(child.Content, aggErr)
 		case "JobId":
 			blobStoreTaskInformation.JobIds = parseStringSlice("JobIds", child.Children, aggErr, logger)
+		case "LastError":
+			var model TaskError
+			model.parse(&child, aggErr, logger)
+			blobStoreTaskInformation.LastError = &model
 		case "Name":
 			blobStoreTaskInformation.Name = parseNullableString(child.Content)
 		case "PoolId":
 			blobStoreTaskInformation.PoolId = parseNullableString(child.Content)
 		case "Priority":
 			parseEnum(child.Content, &blobStoreTaskInformation.Priority, aggErr)
+		case "JobRemainingWork":
+			blobStoreTaskInformation.RemainingWork = parseJobRemainingWorkSlice("RemainingWork", child.Children, aggErr, logger)
 		case "State":
 			parseEnum(child.Content, &blobStoreTaskInformation.State, aggErr)
 		case "TapeId":
@@ -6464,6 +6891,7 @@ type CacheFilesystemInformation struct {
 	CacheFilesystem            CacheFilesystem
 	Entries                    []CacheEntryInformation
 	JobLockedCacheInBytes      int64
+	LeasedCapacityInBytes      int64
 	Summary                    *string
 	TotalCapacityInBytes       int64
 	UnavailableCapacityInBytes int64
@@ -6485,6 +6913,8 @@ func (cacheFilesystemInformation *CacheFilesystemInformation) parse(xmlNode *Xml
 			cacheFilesystemInformation.Entries = append(cacheFilesystemInformation.Entries, model)
 		case "JobLockedCacheInBytes":
 			cacheFilesystemInformation.JobLockedCacheInBytes = parseInt64(child.Content, aggErr)
+		case "LeasedCapacityInBytes":
+			cacheFilesystemInformation.LeasedCapacityInBytes = parseInt64(child.Content, aggErr)
 		case "Summary":
 			cacheFilesystemInformation.Summary = parseNullableString(child.Content)
 		case "TotalCapacityInBytes":
@@ -6514,6 +6944,63 @@ func (cacheInformation *CacheInformation) parse(xmlNode *XmlNode, aggErr *Aggreg
 			cacheInformation.Filesystems = append(cacheInformation.Filesystems, model)
 		default:
 			logger.Warningf("unable to parse unknown xml tag '%s' while parsing CacheInformation.", child.XMLName.Local)
+		}
+	}
+}
+
+type JobRemainingWork struct {
+	JobId                string
+	RemainingWorkInBytes int64
+	RuleId               *string
+}
+
+func (jobRemainingWork *JobRemainingWork) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "JobId":
+			jobRemainingWork.JobId = parseString(child.Content)
+		case "RemainingWorkInBytes":
+			jobRemainingWork.RemainingWorkInBytes = parseInt64(child.Content, aggErr)
+		case "RuleId":
+			jobRemainingWork.RuleId = parseNullableString(child.Content)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing JobRemainingWork.", child.XMLName.Local)
+		}
+	}
+}
+
+func parseJobRemainingWorkSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateError, logger sdk_log.Logger) []JobRemainingWork {
+	var result []JobRemainingWork
+	for _, curXmlNode := range xmlNodes {
+		if curXmlNode.XMLName.Local == tagName {
+			var curResult JobRemainingWork
+			curResult.parse(&curXmlNode, aggErr, logger)
+			result = append(result, curResult)
+		} else {
+			logger.Warningf("Discovered unexpected xml tag '%s' when expected tag '%s' when parsing JobRemainingWork struct.", curXmlNode.XMLName.Local, tagName)
+		}
+	}
+	return result
+}
+
+type TaskError struct {
+	Date    string
+	Message *string
+}
+
+func (taskError *TaskError) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "Date":
+			taskError.Date = parseString(child.Content)
+		case "Message":
+			taskError.Message = parseNullableString(child.Content)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing TaskError.", child.XMLName.Local)
 		}
 	}
 }
@@ -6948,6 +7435,241 @@ func parseDestinationSummarySlice(tagName string, xmlNodes []XmlNode, aggErr *Ag
 	return result
 }
 
+type DetailedJob struct {
+	AffinityKey                         *string
+	AffinityLevel                       AffinityLevel
+	Aggregating                         bool
+	BucketId                            string
+	BytesInProgress                     int64
+	CachedSizeInBytes                   int64
+	ChunkClientProcessingOrderGuarantee JobChunkClientProcessingOrderGuarantee
+	CompletedSizeInBytes                int64
+	CopyProgress                        []JobCopyProgressApiBean
+	CreatedAt                           string
+	DeadJobCleanupAllowed               bool
+	ErrorMessage                        *string
+	Id                                  string
+	ImplicitJobIdResolution             bool
+	IomType                             IomType
+	MinimizeSpanningAcrossMedia         bool
+	Naked                               bool
+	Name                                *string
+	OriginalSizeInBytes                 int64
+	Priority                            Priority
+	Protected                           bool
+	Rechunked                           *string
+	Replicating                         bool
+	RequestType                         JobRequestType
+	Status                              *JobStatusApiBean
+	Truncated                           bool
+	TruncatedDueToTimeout               bool
+	UserId                              string
+	VerifyAfterWrite                    bool
+}
+
+func (detailedJob *DetailedJob) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "AffinityKey":
+			detailedJob.AffinityKey = parseNullableString(child.Content)
+		case "AffinityLevel":
+			parseEnum(child.Content, &detailedJob.AffinityLevel, aggErr)
+		case "Aggregating":
+			detailedJob.Aggregating = parseBool(child.Content, aggErr)
+		case "BucketId":
+			detailedJob.BucketId = parseString(child.Content)
+		case "BytesInProgress":
+			detailedJob.BytesInProgress = parseInt64(child.Content, aggErr)
+		case "CachedSizeInBytes":
+			detailedJob.CachedSizeInBytes = parseInt64(child.Content, aggErr)
+		case "ChunkClientProcessingOrderGuarantee":
+			parseEnum(child.Content, &detailedJob.ChunkClientProcessingOrderGuarantee, aggErr)
+		case "CompletedSizeInBytes":
+			detailedJob.CompletedSizeInBytes = parseInt64(child.Content, aggErr)
+		case "CopyProgress":
+			detailedJob.CopyProgress = parseJobCopyProgressApiBeanSlice("CopyProgress", child.Children, aggErr, logger)
+		case "CreatedAt":
+			detailedJob.CreatedAt = parseString(child.Content)
+		case "DeadJobCleanupAllowed":
+			detailedJob.DeadJobCleanupAllowed = parseBool(child.Content, aggErr)
+		case "ErrorMessage":
+			detailedJob.ErrorMessage = parseNullableString(child.Content)
+		case "Id":
+			detailedJob.Id = parseString(child.Content)
+		case "ImplicitJobIdResolution":
+			detailedJob.ImplicitJobIdResolution = parseBool(child.Content, aggErr)
+		case "Restore":
+			parseEnum(child.Content, &detailedJob.IomType, aggErr)
+		case "MinimizeSpanningAcrossMedia":
+			detailedJob.MinimizeSpanningAcrossMedia = parseBool(child.Content, aggErr)
+		case "Naked":
+			detailedJob.Naked = parseBool(child.Content, aggErr)
+		case "Name":
+			detailedJob.Name = parseNullableString(child.Content)
+		case "OriginalSizeInBytes":
+			detailedJob.OriginalSizeInBytes = parseInt64(child.Content, aggErr)
+		case "Priority":
+			parseEnum(child.Content, &detailedJob.Priority, aggErr)
+		case "Protected":
+			detailedJob.Protected = parseBool(child.Content, aggErr)
+		case "Rechunked":
+			detailedJob.Rechunked = parseNullableString(child.Content)
+		case "Replicating":
+			detailedJob.Replicating = parseBool(child.Content, aggErr)
+		case "RequestType":
+			parseEnum(child.Content, &detailedJob.RequestType, aggErr)
+		case "Status":
+			var model JobStatusApiBean
+			model.parse(&child, aggErr, logger)
+			detailedJob.Status = &model
+		case "Truncated":
+			detailedJob.Truncated = parseBool(child.Content, aggErr)
+		case "TruncatedDueToTimeout":
+			detailedJob.TruncatedDueToTimeout = parseBool(child.Content, aggErr)
+		case "UserId":
+			detailedJob.UserId = parseString(child.Content)
+		case "VerifyAfterWrite":
+			detailedJob.VerifyAfterWrite = parseBool(child.Content, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing DetailedJob.", child.XMLName.Local)
+		}
+	}
+}
+
+type DetailedJobStatus Enum
+
+const (
+	DETAILED_JOB_STATUS_IN_PROGRESS       DetailedJobStatus = 1 + iota
+	DETAILED_JOB_STATUS_QUEUED            DetailedJobStatus = 1 + iota
+	DETAILED_JOB_STATUS_WAITING_ON_CLIENT DetailedJobStatus = 1 + iota
+	DETAILED_JOB_STATUS_IMPEDED           DetailedJobStatus = 1 + iota
+	DETAILED_JOB_STATUS_PENDING           DetailedJobStatus = 1 + iota
+)
+
+func (detailedJobStatus *DetailedJobStatus) UnmarshalText(text []byte) error {
+	var str string = string(bytes.ToUpper(text))
+	switch str {
+	case "":
+		*detailedJobStatus = UNDEFINED
+	case "IN_PROGRESS":
+		*detailedJobStatus = DETAILED_JOB_STATUS_IN_PROGRESS
+	case "QUEUED":
+		*detailedJobStatus = DETAILED_JOB_STATUS_QUEUED
+	case "WAITING_ON_CLIENT":
+		*detailedJobStatus = DETAILED_JOB_STATUS_WAITING_ON_CLIENT
+	case "IMPEDED":
+		*detailedJobStatus = DETAILED_JOB_STATUS_IMPEDED
+	case "PENDING":
+		*detailedJobStatus = DETAILED_JOB_STATUS_PENDING
+	default:
+		*detailedJobStatus = UNDEFINED
+		return errors.New(fmt.Sprintf("Cannot marshal '%s' into DetailedJobStatus", str))
+	}
+	return nil
+}
+
+func (detailedJobStatus DetailedJobStatus) String() string {
+	switch detailedJobStatus {
+	case DETAILED_JOB_STATUS_IN_PROGRESS:
+		return "IN_PROGRESS"
+	case DETAILED_JOB_STATUS_QUEUED:
+		return "QUEUED"
+	case DETAILED_JOB_STATUS_WAITING_ON_CLIENT:
+		return "WAITING_ON_CLIENT"
+	case DETAILED_JOB_STATUS_IMPEDED:
+		return "IMPEDED"
+	case DETAILED_JOB_STATUS_PENDING:
+		return "PENDING"
+	default:
+		return ""
+	}
+}
+
+func (detailedJobStatus DetailedJobStatus) StringPtr() *string {
+	if detailedJobStatus == UNDEFINED {
+		return nil
+	}
+	result := detailedJobStatus.String()
+	return &result
+}
+
+func newDetailedJobStatusFromContent(content []byte, aggErr *AggregateError) *DetailedJobStatus {
+	if len(content) == 0 {
+		// no value
+		return nil
+	}
+	result := new(DetailedJobStatus)
+	parseEnum(content, result, aggErr)
+	return result
+}
+
+type TapeLibrary struct {
+	EnvironmentStatus          *EnvironmentStatus
+	HumidityCurrent            *float64
+	HumiditySpecMax            *float64
+	HumiditySpecMin            *float64
+	HumidityWarningMax         *float64
+	HumidityWarningMin         *float64
+	Id                         string
+	LibraryHealthStatus        *LibraryHealthStatus
+	LibraryHealthStatusMessage *string
+	ManagementUrl              *string
+	Name                       *string
+	SerialNumber               *string
+	TemperatureCurrent         *float64
+	TemperatureSpecMax         *float64
+	TemperatureSpecMin         *float64
+	TemperatureWarningMax      *float64
+	TemperatureWarningMin      *float64
+}
+
+func (tapeLibrary *TapeLibrary) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "EnvironmentStatus":
+			tapeLibrary.EnvironmentStatus = newEnvironmentStatusFromContent(child.Content, aggErr)
+		case "HumidityCurrent":
+			tapeLibrary.HumidityCurrent = parseNullableFloat64(child.Content, aggErr)
+		case "HumiditySpecMax":
+			tapeLibrary.HumiditySpecMax = parseNullableFloat64(child.Content, aggErr)
+		case "HumiditySpecMin":
+			tapeLibrary.HumiditySpecMin = parseNullableFloat64(child.Content, aggErr)
+		case "HumidityWarningMax":
+			tapeLibrary.HumidityWarningMax = parseNullableFloat64(child.Content, aggErr)
+		case "HumidityWarningMin":
+			tapeLibrary.HumidityWarningMin = parseNullableFloat64(child.Content, aggErr)
+		case "Id":
+			tapeLibrary.Id = parseString(child.Content)
+		case "LibraryHealthStatus":
+			tapeLibrary.LibraryHealthStatus = newLibraryHealthStatusFromContent(child.Content, aggErr)
+		case "LibraryHealthStatusMessage":
+			tapeLibrary.LibraryHealthStatusMessage = parseNullableString(child.Content)
+		case "ManagementUrl":
+			tapeLibrary.ManagementUrl = parseNullableString(child.Content)
+		case "Name":
+			tapeLibrary.Name = parseNullableString(child.Content)
+		case "SerialNumber":
+			tapeLibrary.SerialNumber = parseNullableString(child.Content)
+		case "TemperatureCurrent":
+			tapeLibrary.TemperatureCurrent = parseNullableFloat64(child.Content, aggErr)
+		case "TemperatureSpecMax":
+			tapeLibrary.TemperatureSpecMax = parseNullableFloat64(child.Content, aggErr)
+		case "TemperatureSpecMin":
+			tapeLibrary.TemperatureSpecMin = parseNullableFloat64(child.Content, aggErr)
+		case "TemperatureWarningMax":
+			tapeLibrary.TemperatureWarningMax = parseNullableFloat64(child.Content, aggErr)
+		case "TemperatureWarningMin":
+			tapeLibrary.TemperatureWarningMin = parseNullableFloat64(child.Content, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing TapeLibrary.", child.XMLName.Local)
+		}
+	}
+}
+
 type DetailedTapePartition struct {
 	AutoCompactionEnabled      bool
 	AutoQuiesceEnabled         bool
@@ -7151,6 +7873,63 @@ func parseHumanReadableBucketApiBeanSlice(tagName string, xmlNodes []XmlNode, ag
 	return result
 }
 
+type JobActiveWorkApiBean struct {
+	BytesRemaining    int64
+	DriveId           *string
+	DriveSerialNumber *string
+	LastError         *TaskError
+	MediaId           *string
+	MediaName         *string
+	MediaType         *PersistenceType
+	State             BlobStoreTaskState
+	TaskId            int64
+}
+
+func (jobActiveWorkApiBean *JobActiveWorkApiBean) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "BytesRemaining":
+			jobActiveWorkApiBean.BytesRemaining = parseInt64(child.Content, aggErr)
+		case "DriveId":
+			jobActiveWorkApiBean.DriveId = parseNullableString(child.Content)
+		case "DriveSerialNumber":
+			jobActiveWorkApiBean.DriveSerialNumber = parseNullableString(child.Content)
+		case "LastError":
+			var model TaskError
+			model.parse(&child, aggErr, logger)
+			jobActiveWorkApiBean.LastError = &model
+		case "MediaId":
+			jobActiveWorkApiBean.MediaId = parseNullableString(child.Content)
+		case "MediaName":
+			jobActiveWorkApiBean.MediaName = parseNullableString(child.Content)
+		case "MediaType":
+			jobActiveWorkApiBean.MediaType = newPersistenceTypeFromContent(child.Content, aggErr)
+		case "State":
+			parseEnum(child.Content, &jobActiveWorkApiBean.State, aggErr)
+		case "TaskId":
+			jobActiveWorkApiBean.TaskId = parseInt64(child.Content, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing JobActiveWorkApiBean.", child.XMLName.Local)
+		}
+	}
+}
+
+func parseJobActiveWorkApiBeanSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateError, logger sdk_log.Logger) []JobActiveWorkApiBean {
+	var result []JobActiveWorkApiBean
+	for _, curXmlNode := range xmlNodes {
+		if curXmlNode.XMLName.Local == tagName {
+			var curResult JobActiveWorkApiBean
+			curResult.parse(&curXmlNode, aggErr, logger)
+			result = append(result, curResult)
+		} else {
+			logger.Warningf("Discovered unexpected xml tag '%s' when expected tag '%s' when parsing JobActiveWorkApiBean struct.", curXmlNode.XMLName.Local, tagName)
+		}
+	}
+	return result
+}
+
 type Job struct {
 	Aggregating                         bool
 	BucketName                          *string
@@ -7286,6 +8065,57 @@ func parseObjectsSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateErro
 	return result
 }
 
+type JobCopyProgressApiBean struct {
+	ActiveWork      []JobActiveWorkApiBean
+	BytesComplete   *int64
+	BytesInProgress *int64
+	Name            *string
+	RuleId          string
+	RuleType        PersistenceType
+	Status          *JobStatusApiBean
+}
+
+func (jobCopyProgressApiBean *JobCopyProgressApiBean) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "ActiveWork":
+			jobCopyProgressApiBean.ActiveWork = parseJobActiveWorkApiBeanSlice("ActiveWork", child.Children, aggErr, logger)
+		case "BytesComplete":
+			jobCopyProgressApiBean.BytesComplete = parseNullableInt64(child.Content, aggErr)
+		case "BytesInProgress":
+			jobCopyProgressApiBean.BytesInProgress = parseNullableInt64(child.Content, aggErr)
+		case "Name":
+			jobCopyProgressApiBean.Name = parseNullableString(child.Content)
+		case "RuleId":
+			jobCopyProgressApiBean.RuleId = parseString(child.Content)
+		case "RuleType":
+			parseEnum(child.Content, &jobCopyProgressApiBean.RuleType, aggErr)
+		case "Status":
+			var model JobStatusApiBean
+			model.parse(&child, aggErr, logger)
+			jobCopyProgressApiBean.Status = &model
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing JobCopyProgressApiBean.", child.XMLName.Local)
+		}
+	}
+}
+
+func parseJobCopyProgressApiBeanSlice(tagName string, xmlNodes []XmlNode, aggErr *AggregateError, logger sdk_log.Logger) []JobCopyProgressApiBean {
+	var result []JobCopyProgressApiBean
+	for _, curXmlNode := range xmlNodes {
+		if curXmlNode.XMLName.Local == tagName {
+			var curResult JobCopyProgressApiBean
+			curResult.parse(&curXmlNode, aggErr, logger)
+			result = append(result, curResult)
+		} else {
+			logger.Warningf("Discovered unexpected xml tag '%s' when expected tag '%s' when parsing JobCopyProgressApiBean struct.", curXmlNode.XMLName.Local, tagName)
+		}
+	}
+	return result
+}
+
 type JobStatus Enum
 
 const (
@@ -7341,6 +8171,26 @@ func newJobStatusFromContent(content []byte, aggErr *AggregateError) *JobStatus 
 	result := new(JobStatus)
 	parseEnum(content, result, aggErr)
 	return result
+}
+
+type JobStatusApiBean struct {
+	Message *string
+	Status  DetailedJobStatus
+}
+
+func (jobStatusApiBean *JobStatusApiBean) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "Message":
+			jobStatusApiBean.Message = parseNullableString(child.Content)
+		case "Status":
+			parseEnum(child.Content, &jobStatusApiBean.Status, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing JobStatusApiBean.", child.XMLName.Local)
+		}
+	}
 }
 
 type JobSummaryApiBean struct {
@@ -8125,6 +8975,41 @@ func (detailedS3Object *DetailedS3Object) parse(xmlNode *XmlNode, aggErr *Aggreg
 	}
 }
 
+type S3Object struct {
+	BucketId     string
+	CreationDate *string
+	Id           string
+	Latest       bool
+	Name         *string
+	Size         *int64
+	Type         S3ObjectType
+}
+
+func (s3Object *S3Object) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "BucketId":
+			s3Object.BucketId = parseString(child.Content)
+		case "CreationDate":
+			s3Object.CreationDate = parseNullableString(child.Content)
+		case "Id":
+			s3Object.Id = parseString(child.Content)
+		case "Latest":
+			s3Object.Latest = parseBool(child.Content, aggErr)
+		case "Name":
+			s3Object.Name = parseNullableString(child.Content)
+		case "Size":
+			s3Object.Size = parseNullableInt64(child.Content, aggErr)
+		case "Type":
+			parseEnum(child.Content, &s3Object.Type, aggErr)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing S3Object.", child.XMLName.Local)
+		}
+	}
+}
+
 type SystemInformation struct {
 	ApiVersion       *string
 	BackendActivated bool
@@ -8319,6 +9204,7 @@ const (
 	REST_OPERATION_TYPE_IMPORT                        RestOperationType = 1 + iota
 	REST_OPERATION_TYPE_INSPECT                       RestOperationType = 1 + iota
 	REST_OPERATION_TYPE_MARK_FOR_COMPACTION           RestOperationType = 1 + iota
+	REST_OPERATION_TYPE_MODIFY_LEASE                  RestOperationType = 1 + iota
 	REST_OPERATION_TYPE_ONLINE                        RestOperationType = 1 + iota
 	REST_OPERATION_TYPE_PAIR_BACK                     RestOperationType = 1 + iota
 	REST_OPERATION_TYPE_REGENERATE_SECRET_KEY         RestOperationType = 1 + iota
@@ -8371,6 +9257,8 @@ func (restOperationType *RestOperationType) UnmarshalText(text []byte) error {
 		*restOperationType = REST_OPERATION_TYPE_INSPECT
 	case "MARK_FOR_COMPACTION":
 		*restOperationType = REST_OPERATION_TYPE_MARK_FOR_COMPACTION
+	case "MODIFY_LEASE":
+		*restOperationType = REST_OPERATION_TYPE_MODIFY_LEASE
 	case "ONLINE":
 		*restOperationType = REST_OPERATION_TYPE_ONLINE
 	case "PAIR_BACK":
@@ -8436,6 +9324,8 @@ func (restOperationType RestOperationType) String() string {
 		return "INSPECT"
 	case REST_OPERATION_TYPE_MARK_FOR_COMPACTION:
 		return "MARK_FOR_COMPACTION"
+	case REST_OPERATION_TYPE_MODIFY_LEASE:
+		return "MODIFY_LEASE"
 	case REST_OPERATION_TYPE_ONLINE:
 		return "ONLINE"
 	case REST_OPERATION_TYPE_PAIR_BACK:
@@ -9211,6 +10101,25 @@ func (activeJobList *ActiveJobList) parse(xmlNode *XmlNode, aggErr *AggregateErr
 	}
 }
 
+type DetailedJobList struct {
+	DetailedJobs []DetailedJob
+}
+
+func (detailedJobList *DetailedJobList) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "DetailedJob":
+			var model DetailedJob
+			model.parse(&child, aggErr, logger)
+			detailedJobList.DetailedJobs = append(detailedJobList.DetailedJobs, model)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing DetailedJobList.", child.XMLName.Local)
+		}
+	}
+}
+
 type CanceledJobList struct {
 	CanceledJobs []CanceledJob
 }
@@ -9283,6 +10192,25 @@ func (jobEntryList *JobEntryList) parse(xmlNode *XmlNode, aggErr *AggregateError
 			jobEntryList.JobEntries = append(jobEntryList.JobEntries, model)
 		default:
 			logger.Warningf("unable to parse unknown xml tag '%s' while parsing JobEntryList.", child.XMLName.Local)
+		}
+	}
+}
+
+type LumosLibraryList struct {
+	LumosLibraries []LumosLibrary
+}
+
+func (lumosLibraryList *LumosLibraryList) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "LumosLibrary":
+			var model LumosLibrary
+			model.parse(&child, aggErr, logger)
+			lumosLibraryList.LumosLibraries = append(lumosLibraryList.LumosLibraries, model)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing LumosLibraryList.", child.XMLName.Local)
 		}
 	}
 }
@@ -9777,6 +10705,25 @@ func (systemFailureList *SystemFailureList) parse(xmlNode *XmlNode, aggErr *Aggr
 			systemFailureList.SystemFailures = append(systemFailureList.SystemFailures, model)
 		default:
 			logger.Warningf("unable to parse unknown xml tag '%s' while parsing SystemFailureList.", child.XMLName.Local)
+		}
+	}
+}
+
+type TapeAffinityList struct {
+	TapeAffinities []TapeAffinity
+}
+
+func (tapeAffinityList *TapeAffinityList) parse(xmlNode *XmlNode, aggErr *AggregateError, logger sdk_log.Logger) {
+
+	// Parse Child Nodes
+	for _, child := range xmlNode.Children {
+		switch child.XMLName.Local {
+		case "TapeAffinity":
+			var model TapeAffinity
+			model.parse(&child, aggErr, logger)
+			tapeAffinityList.TapeAffinities = append(tapeAffinityList.TapeAffinities, model)
+		default:
+			logger.Warningf("unable to parse unknown xml tag '%s' while parsing TapeAffinityList.", child.XMLName.Local)
 		}
 	}
 }

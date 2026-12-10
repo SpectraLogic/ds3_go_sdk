@@ -17,6 +17,7 @@ import (
 	"context"
 	"github.com/SpectraLogic/ds3_go_sdk/ds3/models"
 	"github.com/SpectraLogic/ds3_go_sdk/ds3/networking"
+	"strconv"
 )
 
 func (client *Client) PutBucket(ctx context.Context, request *models.PutBucketRequest) (*models.PutBucketResponse, error) {
@@ -129,6 +130,7 @@ func (client *Client) ModifyCacheFilesystemSpectraS3(ctx context.Context, reques
 		WithOptionalQueryParam("auto_reclaim_terminate_threshold", networking.Float64PtrToStrPtr(request.AutoReclaimTerminateThreshold)).
 		WithOptionalQueryParam("burst_threshold", networking.Float64PtrToStrPtr(request.BurstThreshold)).
 		WithOptionalQueryParam("cache_safety_enabled", networking.BoolPtrToStrPtr(request.CacheSafetyEnabled)).
+		WithOptionalQueryParam("leased_capacity_in_bytes", networking.Int64PtrToStrPtr(request.LeasedCapacityInBytes)).
 		WithOptionalQueryParam("max_capacity_in_bytes", networking.Int64PtrToStrPtr(request.MaxCapacityInBytes)).
 		WithOptionalQueryParam("needs_reconcile", networking.BoolPtrToStrPtr(request.NeedsReconcile)).
 		Build(ctx, client.connectionInfo)
@@ -147,6 +149,31 @@ func (client *Client) ModifyCacheFilesystemSpectraS3(ctx context.Context, reques
 
 	// Create a response object based on the result.
 	return models.NewModifyCacheFilesystemSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) ModifyCacheLeaseSpectraS3(ctx context.Context, request *models.ModifyCacheLeaseSpectraS3Request) (*models.ModifyCacheLeaseSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_PUT).
+		WithPath("/_rest_/cache_filesystem/"+request.CacheFilesystem).
+		WithQueryParam("size", strconv.FormatInt(request.Size, 10)).
+		WithQueryParam("operation", "modify_lease").
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewModifyCacheLeaseSpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) ModifyCacheThrottleRuleSpectraS3(ctx context.Context, request *models.ModifyCacheThrottleRuleSpectraS3Request) (*models.ModifyCacheThrottleRuleSpectraS3Response, error) {
@@ -187,6 +214,7 @@ func (client *Client) ModifyDataPathBackendSpectraS3(ctx context.Context, reques
 		WithOptionalQueryParam("always_rollback", networking.BoolPtrToStrPtr(request.AlwaysRollback)).
 		WithOptionalQueryParam("auto_activate_timeout_in_mins", networking.IntPtrToStrPtr(request.AutoActivateTimeoutInMins)).
 		WithOptionalQueryParam("auto_inspect", networking.InterfaceToStrPtr(request.AutoInspect)).
+		WithOptionalQueryParam("automatic_tape_decommission_enabled", networking.BoolPtrToStrPtr(request.AutomaticTapeDecommissionEnabled)).
 		WithOptionalQueryParam("cache_available_retry_after_in_seconds", networking.IntPtrToStrPtr(request.CacheAvailableRetryAfterInSeconds)).
 		WithOptionalQueryParam("default_verify_data_after_import", networking.InterfaceToStrPtr(request.DefaultVerifyDataAfterImport)).
 		WithOptionalQueryParam("default_verify_data_prior_to_import", networking.BoolPtrToStrPtr(request.DefaultVerifyDataPriorToImport)).
@@ -196,6 +224,10 @@ func (client *Client) ModifyDataPathBackendSpectraS3(ctx context.Context, reques
 		WithOptionalQueryParam("max_number_of_concurrent_jobs", networking.IntPtrToStrPtr(request.MaxNumberOfConcurrentJobs)).
 		WithOptionalQueryParam("partially_verify_last_percent_of_tapes", networking.IntPtrToStrPtr(request.PartiallyVerifyLastPercentOfTapes)).
 		WithOptionalQueryParam("pool_safety_enabled", networking.BoolPtrToStrPtr(request.PoolSafetyEnabled)).
+		WithOptionalQueryParam("stop_drive_io_when_impaired", networking.BoolPtrToStrPtr(request.StopDriveIoWhenImpaired)).
+		WithOptionalQueryParam("tape_decommission_threshold", networking.IntPtrToStrPtr(request.TapeDecommissionThreshold)).
+		WithOptionalQueryParam("tape_retire_enabled", networking.BoolPtrToStrPtr(request.TapeRetireEnabled)).
+		WithOptionalQueryParam("tape_retire_threshold", networking.IntPtrToStrPtr(request.TapeRetireThreshold)).
 		WithOptionalQueryParam("unavailable_media_policy", networking.InterfaceToStrPtr(request.UnavailableMediaPolicy)).
 		WithOptionalQueryParam("unavailable_pool_max_job_retry_in_mins", networking.IntPtrToStrPtr(request.UnavailablePoolMaxJobRetryInMins)).
 		WithOptionalQueryParam("unavailable_tape_partition_max_job_retry_in_mins", networking.IntPtrToStrPtr(request.UnavailableTapePartitionMaxJobRetryInMins)).
@@ -619,6 +651,8 @@ func (client *Client) PutBulkJobSpectraS3(ctx context.Context, request *models.P
 	httpRequest, err := networking.NewHttpRequestBuilder().
 		WithHttpVerb(HTTP_VERB_PUT).
 		WithPath("/_rest_/bucket/"+request.BucketName).
+		WithOptionalQueryParam("affinity_key", request.AffinityKey).
+		WithOptionalQueryParam("affinity_level", networking.InterfaceToStrPtr(request.AffinityLevel)).
 		WithOptionalQueryParam("aggregating", networking.BoolPtrToStrPtr(request.Aggregating)).
 		WithOptionalQueryParam("dead_job_cleanup_allowed", networking.BoolPtrToStrPtr(request.DeadJobCleanupAllowed)).
 		WithOptionalVoidQueryParam("force", request.Force).
@@ -811,6 +845,36 @@ func (client *Client) VerifySafeToCreatePutJobSpectraS3(ctx context.Context, req
 
 	// Create a response object based on the result.
 	return models.NewVerifySafeToCreatePutJobSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) ModifyLumosLibrarySpectraS3(ctx context.Context, request *models.ModifyLumosLibrarySpectraS3Request) (*models.ModifyLumosLibrarySpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_PUT).
+		WithPath("/_rest_/lumos_library/"+request.LumosLibrary).
+		WithOptionalQueryParam("domain", request.Domain).
+		WithOptionalQueryParam("endpoint_url", request.EndpointUrl).
+		WithOptionalQueryParam("environmental_protection_enabled", networking.BoolPtrToStrPtr(request.EnvironmentalProtectionEnabled)).
+		WithOptionalQueryParam("library_id", request.LibraryId).
+		WithOptionalQueryParam("password", request.Password).
+		WithOptionalQueryParam("trusted_ca_certificate", request.TrustedCaCertificate).
+		WithOptionalQueryParam("username", request.Username).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewModifyLumosLibrarySpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) ModifyNodeSpectraS3(ctx context.Context, request *models.ModifyNodeSpectraS3Request) (*models.ModifyNodeSpectraS3Response, error) {
@@ -1473,6 +1537,32 @@ func (client *Client) ResetInstanceIdentifierSpectraS3(ctx context.Context, requ
 	return models.NewResetInstanceIdentifierSpectraS3Response(response, client.Logger)
 }
 
+func (client *Client) AllocateTapeSpectraS3(ctx context.Context, request *models.AllocateTapeSpectraS3Request) (*models.AllocateTapeSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_PUT).
+		WithPath("/_rest_/tape/"+request.TapeId).
+		WithQueryParam("storage_domain", request.StorageDomain).
+		WithOptionalQueryParam("bucket", request.Bucket).
+		WithQueryParam("operation", "allocate").
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewAllocateTapeSpectraS3Response(response, client.Logger)
+}
+
 func (client *Client) CancelEjectOnAllTapesSpectraS3(ctx context.Context, request *models.CancelEjectOnAllTapesSpectraS3Request) (*models.CancelEjectOnAllTapesSpectraS3Response, error) {
 	// Build the http request
 	httpRequest, err := networking.NewHttpRequestBuilder().
@@ -1783,6 +1873,30 @@ func (client *Client) PutDriveDumpSpectraS3(ctx context.Context, request *models
 
 	// Create a response object based on the result.
 	return models.NewPutDriveDumpSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) DeallocateTapeSpectraS3(ctx context.Context, request *models.DeallocateTapeSpectraS3Request) (*models.DeallocateTapeSpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_PUT).
+		WithPath("/_rest_/tape/"+request.TapeId).
+		WithQueryParam("operation", "deallocate").
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewDeallocateTapeSpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) EjectAllTapesSpectraS3(ctx context.Context, request *models.EjectAllTapesSpectraS3Request) (*models.EjectAllTapesSpectraS3Response, error) {
@@ -2294,6 +2408,7 @@ func (client *Client) RawImportTapeSpectraS3(ctx context.Context, request *model
 		WithHttpVerb(HTTP_VERB_PUT).
 		WithPath("/_rest_/tape/"+request.TapeId).
 		WithQueryParam("bucket_id", request.BucketId).
+		WithOptionalQueryParam("compute_checksums", networking.BoolPtrToStrPtr(request.ComputeChecksums)).
 		WithOptionalQueryParam("storage_domain_id", request.StorageDomainId).
 		WithOptionalQueryParam("task_priority", networking.InterfaceToStrPtr(request.TaskPriority)).
 		WithQueryParam("operation", "import").

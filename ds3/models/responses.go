@@ -582,6 +582,32 @@ func NewGetDataPolicyAclsSpectraS3Response(webResponse WebResponse, logger sdk_l
 	}
 }
 
+type GetBlobStatsSpectraS3Response struct {
+	BlobStats BlobStats
+	Headers   *http.Header
+}
+
+func (getBlobStatsSpectraS3Response *GetBlobStatsSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getBlobStatsSpectraS3Response.BlobStats, logger)
+}
+
+func NewGetBlobStatsSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetBlobStatsSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetBlobStatsSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
 type PutBucketSpectraS3Response struct {
 	Bucket  Bucket
 	Headers *http.Header
@@ -906,6 +932,32 @@ func NewModifyCacheFilesystemSpectraS3Response(webResponse WebResponse, logger s
 	switch code := webResponse.StatusCode(); code {
 	case 200:
 		var body ModifyCacheFilesystemSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type ModifyCacheLeaseSpectraS3Response struct {
+	CacheFilesystem CacheFilesystem
+	Headers         *http.Header
+}
+
+func (modifyCacheLeaseSpectraS3Response *ModifyCacheLeaseSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &modifyCacheLeaseSpectraS3Response.CacheFilesystem, logger)
+}
+
+func NewModifyCacheLeaseSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*ModifyCacheLeaseSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body ModifyCacheLeaseSpectraS3Response
 		if err := body.parse(webResponse, logger); err != nil {
 			return nil, err
 		}
@@ -2758,6 +2810,32 @@ func NewGetActiveJobSpectraS3Response(webResponse WebResponse, logger sdk_log.Lo
 	}
 }
 
+type GetActiveJobWithFullDetailsSpectraS3Response struct {
+	DetailedJob DetailedJob
+	Headers     *http.Header
+}
+
+func (getActiveJobWithFullDetailsSpectraS3Response *GetActiveJobWithFullDetailsSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getActiveJobWithFullDetailsSpectraS3Response.DetailedJob, logger)
+}
+
+func NewGetActiveJobWithFullDetailsSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetActiveJobWithFullDetailsSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetActiveJobWithFullDetailsSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
 type GetActiveJobsSpectraS3Response struct {
 	ActiveJobList ActiveJobList
 	Headers       *http.Header
@@ -2774,6 +2852,32 @@ func NewGetActiveJobsSpectraS3Response(webResponse WebResponse, logger sdk_log.L
 	switch code := webResponse.StatusCode(); code {
 	case 200:
 		var body GetActiveJobsSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type GetActiveJobsWithFullDetailsSpectraS3Response struct {
+	DetailedJobList DetailedJobList
+	Headers         *http.Header
+}
+
+func (getActiveJobsWithFullDetailsSpectraS3Response *GetActiveJobsWithFullDetailsSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getActiveJobsWithFullDetailsSpectraS3Response.DetailedJobList, logger)
+}
+
+func NewGetActiveJobsWithFullDetailsSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetActiveJobsWithFullDetailsSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetActiveJobsWithFullDetailsSpectraS3Response
 		if err := body.parse(webResponse, logger); err != nil {
 			return nil, err
 		}
@@ -3298,6 +3402,126 @@ func NewVerifySafeToCreatePutJobSpectraS3Response(webResponse WebResponse, logge
 	switch code := webResponse.StatusCode(); code {
 	case 200:
 		return &VerifySafeToCreatePutJobSpectraS3Response{Headers: webResponse.Header()}, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type PutLumosLibrarySpectraS3Response struct {
+	LumosLibrary LumosLibrary
+	Headers      *http.Header
+}
+
+func (putLumosLibrarySpectraS3Response *PutLumosLibrarySpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &putLumosLibrarySpectraS3Response.LumosLibrary, logger)
+}
+
+func NewPutLumosLibrarySpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*PutLumosLibrarySpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{201}
+
+	switch code := webResponse.StatusCode(); code {
+	case 201:
+		var body PutLumosLibrarySpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type DeleteLumosLibrarySpectraS3Response struct {
+	Headers *http.Header
+}
+
+func NewDeleteLumosLibrarySpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*DeleteLumosLibrarySpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{204}
+
+	switch code := webResponse.StatusCode(); code {
+	case 204:
+		return &DeleteLumosLibrarySpectraS3Response{Headers: webResponse.Header()}, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type GetLumosLibrariesSpectraS3Response struct {
+	LumosLibraryList LumosLibraryList
+	Headers          *http.Header
+}
+
+func (getLumosLibrariesSpectraS3Response *GetLumosLibrariesSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getLumosLibrariesSpectraS3Response.LumosLibraryList, logger)
+}
+
+func NewGetLumosLibrariesSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetLumosLibrariesSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetLumosLibrariesSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type GetLumosLibrarySpectraS3Response struct {
+	LumosLibrary LumosLibrary
+	Headers      *http.Header
+}
+
+func (getLumosLibrarySpectraS3Response *GetLumosLibrarySpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getLumosLibrarySpectraS3Response.LumosLibrary, logger)
+}
+
+func NewGetLumosLibrarySpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetLumosLibrarySpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetLumosLibrarySpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type ModifyLumosLibrarySpectraS3Response struct {
+	LumosLibrary LumosLibrary
+	Headers      *http.Header
+}
+
+func (modifyLumosLibrarySpectraS3Response *ModifyLumosLibrarySpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &modifyLumosLibrarySpectraS3Response.LumosLibrary, logger)
+}
+
+func NewModifyLumosLibrarySpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*ModifyLumosLibrarySpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body ModifyLumosLibrarySpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
 	default:
 		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
 	}
@@ -6140,6 +6364,32 @@ func NewVerifySystemHealthSpectraS3Response(webResponse WebResponse, logger sdk_
 	}
 }
 
+type AllocateTapeSpectraS3Response struct {
+	Tape    Tape
+	Headers *http.Header
+}
+
+func (allocateTapeSpectraS3Response *AllocateTapeSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &allocateTapeSpectraS3Response.Tape, logger)
+}
+
+func NewAllocateTapeSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*AllocateTapeSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body AllocateTapeSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
 type CancelEjectOnAllTapesSpectraS3Response struct {
 	TapeFailureList *TapeFailureList
 	Headers         *http.Header
@@ -6514,6 +6764,32 @@ func NewPutTapeDensityDirectiveSpectraS3Response(webResponse WebResponse, logger
 	}
 }
 
+type DeallocateTapeSpectraS3Response struct {
+	Tape    Tape
+	Headers *http.Header
+}
+
+func (deallocateTapeSpectraS3Response *DeallocateTapeSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &deallocateTapeSpectraS3Response.Tape, logger)
+}
+
+func NewDeallocateTapeSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*DeallocateTapeSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body DeallocateTapeSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
 type DeletePermanentlyLostTapeSpectraS3Response struct {
 	Headers *http.Header
 }
@@ -6525,6 +6801,22 @@ func NewDeletePermanentlyLostTapeSpectraS3Response(webResponse WebResponse, logg
 	switch code := webResponse.StatusCode(); code {
 	case 204:
 		return &DeletePermanentlyLostTapeSpectraS3Response{Headers: webResponse.Header()}, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type DeleteTapeAffinitySpectraS3Response struct {
+	Headers *http.Header
+}
+
+func NewDeleteTapeAffinitySpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*DeleteTapeAffinitySpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{204}
+
+	switch code := webResponse.StatusCode(); code {
+	case 204:
+		return &DeleteTapeAffinitySpectraS3Response{Headers: webResponse.Header()}, nil
 	default:
 		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
 	}
@@ -6794,6 +7086,32 @@ func NewGetBlobsOnTapeSpectraS3Response(webResponse WebResponse, logger sdk_log.
 	switch code := webResponse.StatusCode(); code {
 	case 200:
 		var body GetBlobsOnTapeSpectraS3Response
+		if err := body.parse(webResponse, logger); err != nil {
+			return nil, err
+		}
+		body.Headers = webResponse.Header()
+		return &body, nil
+	default:
+		return nil, buildBadStatusCodeError(webResponse, expectedStatusCodes)
+	}
+}
+
+type GetTapeAffinitiesSpectraS3Response struct {
+	TapeAffinityList TapeAffinityList
+	Headers          *http.Header
+}
+
+func (getTapeAffinitiesSpectraS3Response *GetTapeAffinitiesSpectraS3Response) parse(webResponse WebResponse, logger sdk_log.Logger) error {
+	return parseResponsePayload(webResponse, &getTapeAffinitiesSpectraS3Response.TapeAffinityList, logger)
+}
+
+func NewGetTapeAffinitiesSpectraS3Response(webResponse WebResponse, logger sdk_log.Logger) (*GetTapeAffinitiesSpectraS3Response, error) {
+	defer webResponse.Body().Close()
+	expectedStatusCodes := []int{200}
+
+	switch code := webResponse.StatusCode(); code {
+	case 200:
+		var body GetTapeAffinitiesSpectraS3Response
 		if err := body.parse(webResponse, logger); err != nil {
 			return nil, err
 		}

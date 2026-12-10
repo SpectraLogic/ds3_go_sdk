@@ -27,6 +27,7 @@ func (client *Client) CompleteBlob(ctx context.Context, request *models.Complete
 		WithPath("/"+request.BucketName+"/"+request.ObjectName).
 		WithQueryParam("blob", request.Blob).
 		WithQueryParam("job", request.Job).
+		WithOptionalQueryParam("leased_path", request.LeasedPath).
 		WithOptionalQueryParam("size", networking.Int64PtrToStrPtr(request.Size)).
 		WithChecksum(request.Checksum).
 		WithHeaders(request.Metadata).
@@ -551,6 +552,36 @@ func (client *Client) PutUserGroupMemberSpectraS3(ctx context.Context, request *
 
 	// Create a response object based on the result.
 	return models.NewPutUserGroupMemberSpectraS3Response(response, client.Logger)
+}
+
+func (client *Client) PutLumosLibrarySpectraS3(ctx context.Context, request *models.PutLumosLibrarySpectraS3Request) (*models.PutLumosLibrarySpectraS3Response, error) {
+	// Build the http request
+	httpRequest, err := networking.NewHttpRequestBuilder().
+		WithHttpVerb(HTTP_VERB_POST).
+		WithPath("/_rest_/lumos_library").
+		WithQueryParam("domain", request.Domain).
+		WithQueryParam("endpoint_url", request.EndpointUrl).
+		WithQueryParam("library_id", request.LibraryId).
+		WithQueryParam("password", request.Password).
+		WithQueryParam("username", request.Username).
+		WithOptionalQueryParam("environmental_protection_enabled", networking.BoolPtrToStrPtr(request.EnvironmentalProtectionEnabled)).
+		WithOptionalQueryParam("trusted_ca_certificate", request.TrustedCaCertificate).
+		Build(ctx, client.connectionInfo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	networkRetryDecorator := networking.NewNetworkRetryDecorator(client.sendNetwork, client.clientPolicy.maxRetries)
+
+	// Invoke the HTTP request.
+	response, requestErr := networkRetryDecorator.Invoke(httpRequest)
+	if requestErr != nil {
+		return nil, requestErr
+	}
+
+	// Create a response object based on the result.
+	return models.NewPutLumosLibrarySpectraS3Response(response, client.Logger)
 }
 
 func (client *Client) PutAzureTargetFailureNotificationRegistrationSpectraS3(ctx context.Context, request *models.PutAzureTargetFailureNotificationRegistrationSpectraS3Request) (*models.PutAzureTargetFailureNotificationRegistrationSpectraS3Response, error) {
