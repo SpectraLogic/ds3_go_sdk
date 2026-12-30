@@ -12,6 +12,7 @@
 package networking
 
 import (
+	"github.com/SpectraLogic/ds3_go_sdk/ds3/models"
 	"github.com/SpectraLogic/ds3_go_sdk/ds3_utils/ds3Testing"
 	"testing"
 )
@@ -33,4 +34,14 @@ func TestBuildAuthHeaderValue(t *testing.T) {
 	result := fields.BuildAuthHeaderValue(&credentials)
 
 	ds3Testing.AssertString(t, "authorization header", expected, result)
+}
+
+func TestXXH64ChecksumType(t *testing.T) {
+	var checksumType models.ChecksumType
+	ds3Testing.AssertNilError(t, checksumType.UnmarshalText([]byte("xxh64")))
+	ds3Testing.AssertString(t, "checksum type", "XXH64", checksumType.String())
+
+	key, err := getChecksumHeaderKey(checksumType)
+	ds3Testing.AssertNilError(t, err)
+	ds3Testing.AssertString(t, "checksum header", "Content-XXH64", key)
 }

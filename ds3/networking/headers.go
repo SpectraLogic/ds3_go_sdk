@@ -28,6 +28,7 @@ const ContentCRC32C string = "Content-CRC32C"
 const ContentMd5 string = "Content-MD5"
 const ContentSha256 string = "Content-SHA256"
 const ContentSha512 string = "Content-SHA512"
+const ContentXXH64 string = "Content-XXH64"
 const ContentTypeKey string = "Content-Type" // This header describes the format of the contents
 
 type headerFields struct {
@@ -50,6 +51,8 @@ func getChecksumHeaderKey(checksumType models.ChecksumType) (string, error) {
 		return ContentSha256, nil
 	case models.CHECKSUM_TYPE_SHA_512:
 		return ContentSha512, nil
+	case models.CHECKSUM_TYPE_XXH64:
+		return ContentXXH64, nil
 	case models.NONE:
 		return "", nil
 	default:
