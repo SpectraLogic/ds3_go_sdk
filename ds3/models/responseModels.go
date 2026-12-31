@@ -9662,6 +9662,7 @@ const (
 	CHECKSUM_TYPE_SHA_256 ChecksumType = 1 + iota
 	CHECKSUM_TYPE_SHA_512 ChecksumType = 1 + iota
 	NONE                  ChecksumType = 1 + iota
+	CHECKSUM_TYPE_XXH64   ChecksumType = 1 + iota
 )
 
 func (checksumType *ChecksumType) UnmarshalText(text []byte) error {
@@ -9679,6 +9680,8 @@ func (checksumType *ChecksumType) UnmarshalText(text []byte) error {
 		*checksumType = CHECKSUM_TYPE_SHA_256
 	case "SHA_512":
 		*checksumType = CHECKSUM_TYPE_SHA_512
+	case "XXH64":
+		*checksumType = CHECKSUM_TYPE_XXH64
 	default:
 		*checksumType = UNDEFINED
 		return errors.New(fmt.Sprintf("Cannot marshal '%s' into ChecksumType", str))
@@ -9698,6 +9701,8 @@ func (checksumType ChecksumType) String() string {
 		return "SHA_256"
 	case CHECKSUM_TYPE_SHA_512:
 		return "SHA_512"
+	case CHECKSUM_TYPE_XXH64:
+		return "XXH64"
 	default:
 		return ""
 	}
